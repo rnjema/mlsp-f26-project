@@ -10,6 +10,7 @@ dependencies:
   - typer
   - loguru
   - tqdm
+  - opencv
   - ipython
   - jupyterlab
   - matplotlib
@@ -17,7 +18,12 @@ dependencies:
   - numpy
   - pandas
   - scikit-learn
+  - scipy
+  - pyyaml
+  - pytest
   - pip:
     - python-dotenv
     - mkdocs
+    - mediapy
+    - imageio-ffmpeg
     - -e .

@@ -16,6 +16,22 @@ classifiers = [
     
 ]
 requires-python = "~=3.12"
+dependencies = [
+    "loguru>=0.7",
+    "numpy>=2.0",
+    "PyYAML>=6.0",
+    "scipy>=1.14",
+    "tqdm>=4.66",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+preview = ["opencv-python>=4.10", "mediapy>=1.2", "imageio-ffmpeg>=0.5"]
+
+[project.scripts]
+vcrvq-data = "vcrvq.dataset:app"
+vcrvq-smoke = "vcrvq.experiment:app"
 
 [tool.black]
 line-length = 99
