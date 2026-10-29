@@ -25,16 +25,29 @@ committed configuration and an immutable run directory. When this guide and the
 
 ## 2. Getting set up
 
+Use **either** conda or uv — both are fully supported, pick one:
+
 ```powershell
+# Option A: conda (declared in environment.yml)
 conda env update --name mslp_f26_p2_vcrvq --file environment.yml --prune
 conda activate mslp_f26_p2_vcrvq
+
+# Option B: uv (no conda required)
+uv venv --python 3.12
+```
+
+Then, in either environment:
+
+```powershell
 python -m pip install -e ".[dev,preview]"
 python -m vcrvq.dataset download
 python -m vcrvq.dataset audit
 ```
 
 The `preview` extra (OpenCV, mediapy, imageio-ffmpeg) is needed only for notebook
-video previews; the codec core and tests do not require it.
+video previews; the codec core and tests do not require it. Note that `make
+requirements` in the Makefile is a thin wrapper around the conda path; uv users
+manage the venv with uv instead.
 
 ## 3. Definition of done
 

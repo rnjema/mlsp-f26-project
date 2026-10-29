@@ -33,10 +33,22 @@ flowchart LR
 
 ## Quick start
 
+Create the environment either with conda (declared in `environment.yml`) or with uv
+(no conda required):
+
 ```powershell
+# Option A: conda
 conda env update --name mslp_f26_p2_vcrvq --file environment.yml --prune
 conda activate mslp_f26_p2_vcrvq
-python -m pip install -e ".[dev]"
+
+# Option B: uv
+uv venv --python 3.12
+```
+
+Then, in either environment:
+
+```powershell
+python -m pip install -e ".[dev,preview]"   # drop ,preview if you skip notebook video playback
 python -m vcrvq.experiment smoke
 python -m pytest -q
 ```
