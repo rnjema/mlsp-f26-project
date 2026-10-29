@@ -1,61 +1,78 @@
-# mslp_f26_p2_vcrvq
+# RVQ video compression over lossy packet networks
 
-<a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
-    <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
-</a>
+This repository is the Fall 2026 CMU 11-755 Machine Learning for Signal Processing Project 2. It implements a non-neural video codec and asks:
 
-A Machine Learning for Signal Processing Research Project done in Fall 2026 at Carnegie Mellon University done in partial fulfillment of course credits. It focuses on Video Compression using Residual Vector Compression and other signal processing techniques.
+> At equal transmitted bitrate, does allocating more error protection to earlier RVQ stages improve reconstruction under independent and burst packet loss?
 
-## Project Organization
+The work is baseline-first. We establish single-stage vector quantization, intra-frame residual vector quantization, a real entropy-coded byte stream, and predictive inter coding before comparing equal and stage-aware error protection. The committed extension is stage-aware unequal error protection; entropy-constrained RVQ is secondary work, and Wyner-Ziv, LDPC, arithmetic coding, Kalman concealment, and network emulation are deferred.
 
-```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
-├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         vcrvq and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
-├── setup.cfg          <- Configuration file for flake8
-│
-└── vcrvq   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes vcrvq a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+## Architecture
+
+```mermaid
+flowchart LR
+    M[Committed dataset manifest] --> D[Immutable Y4M data]
+    D --> B[Y/Cb/Cr block extraction]
+    B --> P{Codec mode}
+    P -->|Intra| R[Greedy RVQ stages]
+    P -->|Inter| ME[Reconstructed-reference motion prediction]
+    ME --> R
+    R --> H[Canonical Huffman stage streams]
+    H --> PK[Stage-separable packets]
+    PK --> F{Protection policy}
+    F -->|Equal| E[Equal RS parity budget]
+    F -->|UEP| U[Stage weights 8:4:2:1]
+    E --> C[IID or Gilbert erasure channel]
+    U --> C
+    C --> X[RS recovery and prefix decode]
+    X --> EC[Temporal-copy concealment]
+    EC --> Y[Reconstructed YUV]
+    Y --> Q[PSNR, SSIM, rate, recovery, runtime]
+    Q --> RR[Immutable run directory]
+    RR --> A[Aggregate results registry]
 ```
 
---------
+## Quick start
 
+```powershell
+conda env update --name mslp_f26_p2_vcrvq --file environment.yml --prune
+conda activate mslp_f26_p2_vcrvq
+python -m pip install -e ".[dev]"
+python -m vcrvq.experiment smoke
+python -m pytest -q
+```
+
+Download and audit the exact Xiph variants declared in `configs/datasets.yaml`:
+
+```powershell
+python -m vcrvq.dataset download
+python -m vcrvq.dataset audit
+```
+
+The audit records dimensions, rational frame rate, chroma format, frame count, SHA-256, source URL, and split. It also writes one luma preview per sequence to `reports/figures/data_previews/`. Raw files remain under the ignored `data/raw/` directory.
+
+## Protocol at a glance
+
+| Role | Sequences | Use |
+|---|---|---|
+| Train | Akiyo, News, Mother & Daughter (CIF) | Codebooks and entropy tables |
+| Validation | Hall Monitor (CIF) | Configuration and runtime selection |
+| Test | Foreman CIF, Football CIF | Frozen final evaluation |
+
+Headline rate is total transmitted bits per luma pixel, including serialized payload, headers, padding, model/table bootstrap bytes, motion data, and parity. Lost packets count as transmitted. Quality is pooled luma PSNR, supplemented by mean frame PSNR/SSIM and per-frame traces.
+
+Working dates are team-confirmed because the source documents disagree: proposal October 31, midterm November 10, and final report/video December 3, 2026.
+
+## Repository map
+
+```text
+configs/                 committed data and experiment definitions
+data/                    ignored raw/interim/processed media
+docs/docs/               runbook, methodology, interfaces, proposal summary
+models/                  generated model artifacts
+references/              annotated review and BibTeX
+reports/                 result schema, immutable runs, and figures
+tests/                   unit and integration acceptance checks
+vcrvq/                   codec, transport, channel, metrics, and data code
+```
+
+Start with [the experiment runbook](docs/docs/runbook.md). Every report claim must resolve to a committed configuration and an immutable run directory.
