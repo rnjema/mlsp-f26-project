@@ -1,10 +1,5 @@
-# mslp_f26_p2_vcrvq documentation!
+# RVQ video compression project
 
-## Description
+This documentation is the operating contract for a reproducible classical RVQ video codec and stage-aware protection study. The primary question is whether early-stage protection improves reconstruction at equal transmitted bitrate under independent and burst packet erasures.
 
-A Machine Learning for Signal Processing Research Project done in Fall 2026 at Carnegie Mellon University done in partial fulfillment of course credits. It focuses on Video Compression using Residual Vector Compression and other signal processing techniques.
-
-## Commands
-
-The Makefile contains the central entry points for common tasks related to this project.
-
+Use the [experiment runbook](runbook.md) for stages and acceptance gates, [methodology and metrics](methodology.md) for frozen definitions, [interfaces](interfaces.md) for team boundaries, and [proposal summary](proposal-summary.md) for submission-ready content.
