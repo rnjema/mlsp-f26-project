@@ -1,0 +1,52 @@
+version: 1
+source: https://media.xiph.org/video/derf/
+canonical_format: yuv420p8
+sequences:
+  - id: akiyo_cif
+    role: train
+    filename: akiyo_cif.y4m
+    url: https://media.xiph.org/video/derf/y4m/akiyo_cif.y4m
+    width: 352
+    height: 288
+    frames: 300
+    sha256: null
+  - id: news_cif
+    role: train
+    filename: news_cif.y4m
+    url: https://media.xiph.org/video/derf/y4m/news_cif.y4m
+    width: 352
+    height: 288
+    frames: 300
+    sha256: null
+  - id: mother_daughter_cif
+    role: train
+    filename: mother_daughter_cif.y4m
+    url: https://media.xiph.org/video/derf/y4m/mother_daughter_cif.y4m
+    width: 352
+    height: 288
+    frames: 300
+    sha256: null
+  - id: hall_monitor_cif
+    role: validation
+    filename: hall_monitor_cif.y4m
+    url: https://media.xiph.org/video/derf/y4m/hall_monitor_cif.y4m
+    width: 352
+    height: 288
+    frames: 300
+    sha256: null
+  - id: foreman_cif
+    role: test
+    filename: foreman_cif.y4m
+    url: https://media.xiph.org/video/derf/y4m/foreman_cif.y4m
+    width: 352
+    height: 288
+    frames: 300
+    sha256: null
+  - id: football_cif
+    role: test
+    filename: football_cif.y4m
+    url: https://media.xiph.org/video/derf/y4m/football_cif.y4m
+    width: 352
+    height: 288
+    frames: 260
+    sha256: null
