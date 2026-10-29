@@ -1,5 +1,8 @@
 # Data
 /data/
+/models/*.npz
+/reports/runs/*
+!/reports/runs/.gitkeep
 
 # Mac OS-specific storage files
 .DS_Store
