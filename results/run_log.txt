@@ -1,0 +1,107 @@
+﻿python : 15:00:15 skip akiyo_cif.y4m (exists)
+At line:1 char:302
++ ... ndering = 'PlainText' } catch {} } }; python main.py all 2>&1 | Tee-O ...
++                                           ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (15:00:15 skip akiyo_cif.y4m (exists):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+15:00:15 skip news_cif.y4m (exists)
+15:00:15 skip mother_daughter_cif.y4m (exists)
+15:00:15 skip hall_monitor_cif.y4m (exists)
+15:00:15 skip foreman_cif.y4m (exists)
+15:00:15 skip football_cif.y4m (exists)
+15:00:15 === train ===
+15:00:15 akiyo            train 300 frames  29.97 fps
+15:00:15 news             train 300 frames  29.97 fps
+15:00:15 mother_daughter  train 300 frames  29.97 fps
+15:00:16 training vectors: 712800 x 64
+15:00:16 training rvq_k16_l6 (K=16, L=6)
+15:00:23   stage 1/6 K=16: residual MSE 274.94 (7.3s)
+15:00:32   stage 2/6 K=16: residual MSE 170.79 (9.0s)
+15:00:41   stage 3/6 K=16: residual MSE 129.97 (9.0s)
+15:00:50   stage 4/6 K=16: residual MSE 104.15 (9.3s)
+15:00:58   stage 5/6 K=16: residual MSE 87.25 (7.5s)
+15:01:05   stage 6/6 K=16: residual MSE 74.58 (7.3s)
+15:01:06   stage 1 Huffman: 3.483 bits/index (fixed-length 4)
+15:01:06   stage 2 Huffman: 2.968 bits/index (fixed-length 4)
+15:01:06   stage 3 Huffman: 3.000 bits/index (fixed-length 4)
+15:01:06   stage 4 Huffman: 2.961 bits/index (fixed-length 4)
+15:01:06   stage 5 Huffman: 3.005 bits/index (fixed-length 4)
+15:01:06   stage 6 Huffman: 2.399 bits/index (fixed-length 4)
+15:01:06 trained rvq_k16_l6 in 50.5s
+15:01:06 training rvq_k64_l6 (K=64, L=6)
+15:01:16   stage 1/6 K=64: residual MSE 171.94 (9.6s)
+15:01:26   stage 2/6 K=64: residual MSE 98.94 (10.1s)
+15:01:37   stage 3/6 K=64: residual MSE 68.81 (10.8s)
+15:01:46   stage 4/6 K=64: residual MSE 51.58 (9.1s)
+15:01:56   stage 5/6 K=64: residual MSE 40.19 (9.9s)
+15:02:05   stage 6/6 K=64: residual MSE 32.41 (9.6s)
+15:02:07   stage 1 Huffman: 5.240 bits/index (fixed-length 6)
+15:02:07   stage 2 Huffman: 4.877 bits/index (fixed-length 6)
+15:02:07   stage 3 Huffman: 4.663 bits/index (fixed-length 6)
+15:02:07   stage 4 Huffman: 4.632 bits/index (fixed-length 6)
+15:02:07   stage 5 Huffman: 4.488 bits/index (fixed-length 6)
+15:02:07   stage 6 Huffman: 4.700 bits/index (fixed-length 6)
+15:02:07 trained rvq_k64_l6 in 60.8s
+15:02:07 === validate ===
+15:02:07 hall_monitor     val   300 frames  29.97 fps
+15:02:07 hall_monitor: identity round trip exact (raw luma 8 bpp)
+15:02:12 hall_monitor  VQ  K=16   L=1  0.0653 bpp (stream 0.0642)  PSNR 19.70 dB  SSIM 0.6166  enc 1032 fps  dec 977 
+fps
+15:02:18 hall_monitor  VQ  K=64   L=1  0.0963 bpp (stream 0.0920)  PSNR 20.89 dB  SSIM 0.6611  enc 740 fps  dec 884 fps
+15:02:25 hall_monitor  VQ  K=256  L=1  0.1391 bpp (stream 0.1218)  PSNR 22.20 dB  SSIM 0.7087  enc 337 fps  dec 839 fps
+15:02:37 hall_monitor  VQ  K=1024 L=1  0.2212 bpp (stream 0.1519)  PSNR 23.07 dB  SSIM 0.7473  enc 117 fps  dec 906 fps
+15:02:41 hall_monitor  RVQ K=16   L=1  0.0653 bpp (stream 0.0642)  PSNR 19.70 dB  SSIM 0.6166  enc 1158 fps  dec 1132 
+fps
+15:02:46 hall_monitor  RVQ K=16   L=2  0.1240 bpp (stream 0.1218)  PSNR 21.99 dB  SSIM 0.6726  enc 792 fps  dec 810 fps
+15:02:52 hall_monitor  RVQ K=16   L=3  0.1779 bpp (stream 0.1747)  PSNR 22.82 dB  SSIM 0.7176  enc 575 fps  dec 623 fps
+15:02:59 hall_monitor  RVQ K=16   L=4  0.2340 bpp (stream 0.2296)  PSNR 23.74 dB  SSIM 0.7581  enc 453 fps  dec 511 fps
+15:03:06 hall_monitor  RVQ K=16   L=5  0.2907 bpp (stream 0.2853)  PSNR 24.38 dB  SSIM 0.7784  enc 368 fps  dec 449 fps
+15:03:14 hall_monitor  RVQ K=16   L=6  0.3412 bpp (stream 0.3347)  PSNR 24.96 dB  SSIM 0.7985  enc 317 fps  dec 389 fps
+15:03:19 hall_monitor  RVQ K=64   L=1  0.0963 bpp (stream 0.0920)  PSNR 20.89 dB  SSIM 0.6611  enc 782 fps  dec 1040 
+fps
+15:03:25 hall_monitor  RVQ K=64   L=2  0.1894 bpp (stream 0.1808)  PSNR 23.04 dB  SSIM 0.7450  enc 494 fps  dec 702 fps
+15:03:32 hall_monitor  RVQ K=64   L=3  0.2784 bpp (stream 0.2654)  PSNR 24.41 dB  SSIM 0.7924  enc 344 fps  dec 572 fps
+15:03:41 hall_monitor  RVQ K=64   L=4  0.3655 bpp (stream 0.3482)  PSNR 25.30 dB  SSIM 0.8245  enc 271 fps  dec 461 fps
+15:03:50 hall_monitor  RVQ K=64   L=5  0.4511 bpp (stream 0.4294)  PSNR 26.06 dB  SSIM 0.8474  enc 225 fps  dec 394 fps
+15:04:00 hall_monitor  RVQ K=64   L=6  0.5416 bpp (stream 0.5157)  PSNR 26.75 dB  SSIM 0.8647  enc 193 fps  dec 335 fps
+15:04:06 hall_monitor  RVQ K=256  L=1  0.1391 bpp (stream 0.1218)  PSNR 22.20 dB  SSIM 0.7087  enc 393 fps  dec 960 fps
+15:04:15 hall_monitor  RVQ K=256  L=2  0.2821 bpp (stream 0.2475)  PSNR 24.27 dB  SSIM 0.7906  enc 199 fps  dec 656 fps
+15:04:26 hall_monitor  RVQ K=256  L=3  0.4239 bpp (stream 0.3719)  PSNR 25.66 dB  SSIM 0.8378  enc 140 fps  dec 488 fps
+15:04:40 hall_monitor  RVQ K=256  L=4  0.5636 bpp (stream 0.4944)  PSNR 26.72 dB  SSIM 0.8671  enc 105 fps  dec 399 fps
+15:04:56 hall_monitor  RVQ K=256  L=5  0.7070 bpp (stream 0.6205)  PSNR 27.51 dB  SSIM 0.8878  enc 88 fps  dec 341 fps
+15:05:14 hall_monitor  RVQ K=256  L=6  0.8484 bpp (stream 0.7446)  PSNR 28.23 dB  SSIM 0.9044  enc 74 fps  dec 287 fps
+15:05:14 selected RVQ K=64 (BD-rate vs K=256: K=16: -0.9%, K=64: -3.0%, K=256: +0.0%)
+15:05:14 === test ===
+15:05:14 foreman          test  300 frames  29.97 fps
+15:05:15 foreman: identity round trip exact (raw luma 8 bpp)
+15:05:19 foreman       VQ  K=16   L=1  0.0710 bpp (stream 0.0699)  PSNR 20.96 dB  SSIM 0.5694  enc 1217 fps  dec 1148 
+fps
+15:05:23 foreman       VQ  K=64   L=1  0.1005 bpp (stream 0.0962)  PSNR 22.74 dB  SSIM 0.6096  enc 797 fps  dec 978 fps
+15:05:30 foreman       VQ  K=256  L=1  0.1443 bpp (stream 0.1270)  PSNR 24.11 dB  SSIM 0.6431  enc 373 fps  dec 972 fps
+15:05:41 foreman       VQ  K=1024 L=1  0.2265 bpp (stream 0.1573)  PSNR 25.04 dB  SSIM 0.6880  enc 119 fps  dec 898 fps
+15:05:45 foreman       RVQ K=64   L=1  0.1005 bpp (stream 0.0962)  PSNR 22.74 dB  SSIM 0.6096  enc 788 fps  dec 1052 
+fps
+15:05:51 foreman       RVQ K=64   L=2  0.1978 bpp (stream 0.1891)  PSNR 25.30 dB  SSIM 0.6855  enc 495 fps  dec 711 fps
+15:05:58 foreman       RVQ K=64   L=3  0.2891 bpp (stream 0.2761)  PSNR 26.57 dB  SSIM 0.7417  enc 349 fps  dec 567 fps
+15:06:06 foreman       RVQ K=64   L=4  0.3838 bpp (stream 0.3665)  PSNR 27.53 dB  SSIM 0.7833  enc 280 fps  dec 477 fps
+15:06:16 foreman       RVQ K=64   L=5  0.4752 bpp (stream 0.4536)  PSNR 28.27 dB  SSIM 0.8101  enc 224 fps  dec 360 fps
+15:06:26 foreman       RVQ K=64   L=6  0.5705 bpp (stream 0.5446)  PSNR 28.95 dB  SSIM 0.8323  enc 186 fps  dec 329 fps
+15:06:26 football         test  260 frames  30.00 fps
+15:06:27 football: identity round trip exact (raw luma 8 bpp)
+15:06:30 football      VQ  K=16   L=1  0.0538 bpp (stream 0.0526)  PSNR 21.99 dB  SSIM 0.5172  enc 1142 fps  dec 1135 
+fps
+15:06:34 football      VQ  K=64   L=1  0.0891 bpp (stream 0.0841)  PSNR 23.40 dB  SSIM 0.5891  enc 855 fps  dec 1054 
+fps
+15:06:40 football      VQ  K=256  L=1  0.1365 bpp (stream 0.1165)  PSNR 24.25 dB  SSIM 0.6339  enc 387 fps  dec 896 fps
+15:06:49 football      VQ  K=1024 L=1  0.2339 bpp (stream 0.1540)  PSNR 25.02 dB  SSIM 0.6855  enc 122 fps  dec 952 fps
+15:06:53 football      RVQ K=64   L=1  0.0891 bpp (stream 0.0841)  PSNR 23.40 dB  SSIM 0.5891  enc 861 fps  dec 1069 
+fps
+15:06:58 football      RVQ K=64   L=2  0.1803 bpp (stream 0.1703)  PSNR 25.17 dB  SSIM 0.6883  enc 487 fps  dec 751 fps
+15:07:04 football      RVQ K=64   L=3  0.2720 bpp (stream 0.2570)  PSNR 26.41 dB  SSIM 0.7487  enc 357 fps  dec 568 fps
+15:07:11 football      RVQ K=64   L=4  0.3667 bpp (stream 0.3467)  PSNR 27.33 dB  SSIM 0.7932  enc 270 fps  dec 473 fps
+15:07:21 football      RVQ K=64   L=5  0.4600 bpp (stream 0.4350)  PSNR 28.14 dB  SSIM 0.8263  enc 180 fps  dec 322 fps
+15:07:32 football      RVQ K=64   L=6  0.5563 bpp (stream 0.5263)  PSNR 28.86 dB  SSIM 0.8498  enc 156 fps  dec 268 fps
+15:07:32 === report ===
+15:07:34 wrote plots and summary.md in C:\Users\adrin\OneDrive\Documents\CMU\Semester III - Pitts\MLSP\Group 
+Project\Side Code\results

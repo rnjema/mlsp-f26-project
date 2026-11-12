@@ -1,90 +1,125 @@
-# RVQ video compression over lossy packet networks
+# Robust RVQ Video Compression
 
-This repository is the Fall 2026 CMU 11-755 Machine Learning for Signal Processing Project 2. It implements a non-neural video codec and asks:
+Non-neural video codec for 11-755 (MLSP). 8×8 luma blocks are coded with
+single-stage VQ (baseline) or stage-wise residual VQ (RVQ). The codeword
+indices are canonical-Huffman coded into a real bitstream. Built with numpy,
+scikit-learn, scikit-image and matplotlib only.
 
-> At equal transmitted bitrate, does allocating more error protection to earlier RVQ stages improve reconstruction under independent and burst packet loss?
+**Mid-term scope:** intra-frame luma coding, protocol stages (1)–(4) of the
+proposal. Inter coding, packetization/loss and parity get added to `main.py`
+as new stages for the final.
 
-The work is baseline-first. We establish single-stage vector quantization, intra-frame residual vector quantization, a real entropy-coded byte stream, and predictive inter coding before comparing equal and stage-aware error protection. The committed extension is stage-aware unequal error protection; entropy-constrained RVQ is secondary work, and Wyner-Ziv, LDPC, arithmetic coding, Kalman concealment, and network emulation are deferred.
+## Setup
 
-## Architecture
-
-```mermaid
-flowchart LR
-    M[Committed dataset manifest] --> D[Immutable Y4M data]
-    D --> B[Y/Cb/Cr block extraction]
-    B --> P{Codec mode}
-    P -->|Intra| R[Greedy RVQ stages]
-    P -->|Inter| ME[Reconstructed-reference motion prediction]
-    ME --> R
-    R --> H[Canonical Huffman stage streams]
-    H --> PK[Stage-separable packets]
-    PK --> F{Protection policy}
-    F -->|Equal| E[Equal RS parity budget]
-    F -->|UEP| U[Stage weights 8:4:2:1]
-    E --> C[IID or Gilbert erasure channel]
-    U --> C
-    C --> X[RS recovery and prefix decode]
-    X --> EC[Temporal-copy concealment]
-    EC --> Y[Reconstructed YUV]
-    Y --> Q[PSNR, SSIM, rate, recovery, runtime]
-    Q --> RR[Immutable run directory]
-    RR --> A[Aggregate results registry]
+```bash
+python -m pip install -r requirements.txt
+python data.py            # download the 6 CIF sequences into data/ (~270 MB), log frame counts
+python -m pytest tests -q # unit tests (no network needed)
 ```
 
-## Quick start
-
-Create the environment either with conda (declared in `environment.yml`) or with uv
-(no conda required):
-
-```powershell
-# Option A: conda
-conda env update --name mslp_f26_p2_vcrvq --file environment.yml --prune
-conda activate mslp_f26_p2_vcrvq
-
-# Option B: uv
-uv venv --python 3.12
-```
-
-Then, in either environment:
-
-```powershell
-python -m pip install -e ".[dev,preview]"   # drop ,preview if you skip notebook video playback
-python -m vcrvq.experiment smoke
-python -m pytest -q
-```
-
-Download and audit the exact Xiph variants declared in `configs/datasets.yaml`:
-
-```powershell
-python -m vcrvq.dataset download
-python -m vcrvq.dataset audit
-```
-
-The audit records dimensions, rational frame rate, chroma format, frame count, SHA-256, source URL, and split. It also writes one luma preview per sequence to `reports/figures/data_previews/`. Raw files remain under the ignored `data/raw/` directory.
-
-## Protocol at a glance
-
-| Role | Sequences | Use |
+| Split | Sequences | Frames |
 |---|---|---|
-| Train | Akiyo, News, Mother & Daughter (CIF) | Codebooks and entropy tables |
-| Validation | Hall Monitor (CIF) | Configuration and runtime selection |
-| Test | Foreman CIF, Football CIF | Frozen final evaluation |
+| train | akiyo, news, mother_daughter | 300 each |
+| validation | hall_monitor | 300 |
+| test | foreman, football | 300, 260 |
 
-Headline rate is total transmitted bits per luma pixel, including serialized payload, headers, padding, model/table bootstrap bytes, motion data, and parity. Lost packets count as transmitted. Quality is pooled luma PSNR, supplemented by mean frame PSNR/SSIM and per-frame traces.
+Every file is checked to be 352×288 4:2:0 when it is parsed.
 
-Working dates are team-confirmed because the source documents disagree: proposal October 31, midterm November 10, and final report/video December 3, 2026.
+## Run
 
-## Repository map
-
-```text
-configs/                 committed data and experiment definitions
-data/                    ignored raw/interim/processed media
-docs/docs/               runbook, methodology, interfaces, proposal summary
-models/                  generated model artifacts
-references/              annotated review and BibTeX
-reports/                 result schema, immutable runs, and figures
-tests/                   unit and integration acceptance checks
-vcrvq/                   codec, transport, channel, metrics, and data code
+```bash
+python main.py                  # everything: train -> validate -> test -> report
+python main.py train            # fit codebooks + Huffman tables (train split only), cached in models/
+python main.py validate         # VQ + RVQ sweeps on hall_monitor, select RVQ K
+python main.py test             # frozen configs, evaluated once on foreman + football
+python main.py report           # plots + results/summary.md from the CSVs (no re-encoding)
+python main.py all --max-frames 10 --repeats 1   # quick smoke run
+python main.py --help           # all options
 ```
 
-Start with [the experiment runbook](docs/docs/runbook.md). Every report claim must resolve to a committed configuration and an immutable run directory.
+A full run takes about 30–40 minutes the first time (mostly training) and less
+with cached models.
+
+### Protocol
+
+| Stage | What runs | Where |
+|---|---|---|
+| (1) Identity round trip | Checks block → vector → block is exact on each sequence. | every split |
+| (2) VQ baseline | L=1, K ∈ {16, 64, 256, 1024} | validation, then test |
+| (3) RVQ | K ∈ {16, 64, 256}, L = 1…6 (covers K=256 × L ∈ {1,2,4,6} and L=4 × K ∈ {16,64,256}) | validation |
+| Selection | The RVQ K with the lowest BD-rate vs K=256 on validation (shared PSNR range). Written to `results/selection.json`. | validation |
+| (4) Serialized rates | Every configuration is written to a real file, read back, decoded, and checked. | all |
+| Test | VQ baseline + the selected RVQ K (L=1…6), evaluated once. | test |
+
+Because RVQ is trained stage by stage, the L-stage model is exactly the first
+L stages of the 6-stage model, so every L comes from one model per K.
+
+### Outputs (`results/`)
+
+| File | Contents |
+|---|---|
+| `validation.csv`, `test.csv` | One row per (sequence, method, K, L): rates, quality, complexity |
+| `selection.json` | Selection rule, BD-rates per K, chosen K |
+| `{val,test}_rd_psnr.png`, `{val,test}_rd_ssim.png` | PSNR-Y / SSIM-Y vs bpp (model counted) |
+| `{val,test}_rd_psnr_stream_only.png` | Same, with stream-only bpp |
+| `{val,test}_throughput.png` | Encode/decode FPS per configuration |
+| `summary.md` | Tables ready for the report, plus BD-rate/BD-PSNR of RVQ vs VQ on test |
+| `run_log.txt` | Log of the last full run |
+
+## Metrics
+
+- **Rate.** `bpp` = 8 × (stream file size + codebooks + Huffman tables) /
+  (frames × 352 × 288). The frozen model is counted once per sequence, as the
+  proposal specifies. `bpp_stream` is the file alone, and includes the header
+  and per-segment length fields. `kbps` uses the sequence frame rate.
+  **All rates are luma only for now**, because chroma is not coded yet.
+- **Quality.** PSNR-Y from the MSE pooled over all pixels and frames. SSIM-Y is
+  the mean of per-frame SSIM (Gaussian σ=1.5, Wang et al. 2004).
+- **BD-rate / BD-PSNR.** Bjøntegaard (VCEG-M33): a cubic fit integrated over the
+  shared quality (or log-rate) range.
+- **Complexity:**
+  - Throughput (`enc_fps`, `dec_fps`): single-threaded via threadpoolctl, the
+    median of `--repeats` runs, file I/O excluded. The breakdown is in
+    `quantize/huff_enc/huff_dec/reconstruct_ms_per_frame`.
+  - Arithmetic per 8×8 block (multiply-add = 2):
+    - Encode: Σ over stages of 2·K·D + 2K + D.
+    - Decode: L·D.
+  - Memory: `codebook_kb` = L·K·D float32 values. Huffman tables are K bytes
+    per stage.
+
+## Modules
+
+| File | Role |
+|---|---|
+| `main.py` | Entry point: stages `train`, `validate`, `test`, `report`. Add new stages here. |
+| `data.py` | Download (skips existing files), y4m parsing, 4:2:0 / CIF check, splits |
+| `blocks.py` | 8×8 blocks ↔ 64-dim vectors with the −128 shift (+128, round, clip on the way back) |
+| `vq.py` | Batched nearest-codeword search, MiniBatchKMeans + Lloyd refinement, `RVQCodec` |
+| `huffman.py` | Canonical Huffman per stage (+1 smoothing, ≤16-bit codes, lookup-table decoder) |
+| `bitstream.py` | Container: header, then one byte-aligned, length-prefixed segment per (frame, stage) |
+| `metrics.py` | PSNR-Y, SSIM-Y, BD-rate, BD-PSNR |
+| `plots.py` | Rate–distortion and throughput figures |
+
+### Shared interface (for inter coding and packetization)
+
+```python
+from vq import RVQCodec
+codec = RVQCodec.load("models/rvq_k256_l6.npz")
+indices = codec.encode(frames)        # (T, 288, 352) uint8 -> int32 (L, T*1584)
+frames  = codec.decode(indices[:2])   # any stage prefix decodes
+x_hat   = codec.reconstruct(indices)  # vector domain (n_blocks, 64), still shifted by -128
+```
+
+- **Inter coding:** quantize motion-compensated residual vectors with
+  `codec.quantize(...)` (using codebooks trained on residuals) and add the
+  prediction back after `codec.reconstruct(...)`.
+- **Packetization:** `bitstream.encode_segments` returns `segments[frame][stage]`
+  as independent byte strings, and `decode_segments` inverts it. To decode a
+  prefix of stages, pass the surviving segments and `tables[:l]`.
+
+## Not done yet (final)
+
+Chroma (4×4 Cb/Cr blocks), inter prediction and motion-vector coding,
+MTU-capped packetization, the loss channel (independent + Gilbert),
+concealment, Reed–Solomon parity (equal vs stage-weighted), and the 4×4-luma
+ablation.
