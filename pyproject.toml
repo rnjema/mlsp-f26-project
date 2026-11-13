@@ -26,12 +26,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["mkdocs>=1.6", "pytest>=8.0"]
 preview = ["opencv-python>=4.10", "mediapy>=1.2", "imageio-ffmpeg>=0.5"]
 
 [project.scripts]
 vcrvq-data = "vcrvq.dataset:app"
 vcrvq-smoke = "vcrvq.experiment:app"
+vcrvq-eda = "vcrvq.eda:app"
+vcrvq-baseline = "vcrvq.baseline:app"
 
 [tool.black]
 line-length = 99
