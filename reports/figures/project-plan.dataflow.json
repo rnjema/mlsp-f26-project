@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "RVQ Video Compression: Proposed Experimental Flow",
+    "subtitle": "Reproducible data path from sequence-disjoint Xiph inputs to equal-budget resilience evidence",
+    "output": "reports/figures/project-plan.html",
+    "viewBox": [1150, 790]
+  },
+  "stages": [
+    { "label": "Data" },
+    { "label": "Representation" },
+    { "label": "Compression" },
+    { "label": "Resilience" },
+    { "label": "Evaluation" }
+  ],
+  "nodes": [
+    { "id": "corpus", "type": "database", "label": "Xiph CIF Corpus", "sublabel": "train / val / test", "stage": 0, "row": 0, "tag": "YUV420" },
+    { "id": "audit", "type": "backend", "label": "Audit + EDA", "sublabel": "hashes, motion, texture", "stage": 0, "row": 3, "tag": "frozen" },
+    { "id": "blocks", "type": "backend", "label": "Frames → Blocks", "sublabel": "Y 8×8; C 4×4", "stage": 1, "row": 0, "tag": "level shift" },
+    { "id": "prediction", "type": "backend", "label": "Intra / Inter", "sublabel": "decoded references", "stage": 1, "row": 3, "tag": "GOP 8" },
+    { "id": "rvq", "type": "backend", "label": "VQ → RVQ", "sublabel": "progressive residuals", "stage": 2, "row": 0, "tag": "L stages" },
+    { "id": "entropy", "type": "backend", "label": "Huffman Stream", "sublabel": "measured byte rate", "stage": 2, "row": 3, "tag": "canonical" },
+    { "id": "packets", "type": "messagebus", "label": "Stage Packets", "sublabel": "≤ 1200 B payload", "stage": 3, "row": 0, "tag": "independent" },
+    { "id": "protection", "type": "security", "label": "Equal vs UEP", "sublabel": "RS parity: 8:4:2:1", "stage": 3, "row": 2, "tag": "same bytes" },
+    { "id": "channel", "type": "cloud", "label": "Loss Channel", "sublabel": "IID / Gilbert burst", "stage": 3, "row": 4, "tag": "10 seeds" },
+    { "id": "decode", "type": "backend", "label": "Decode + Conceal", "sublabel": "prefix + temporal copy", "stage": 4, "row": 0, "tag": "logged" },
+    { "id": "results", "type": "database", "label": "Results Registry", "sublabel": "quality, rate, runtime", "stage": 4, "row": 3, "tag": "traceable" }
+  ],
+  "flows": [
+    { "from": "corpus", "to": "audit", "label": "inspect", "classification": "provenance", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [100, 316] },
+    { "from": "corpus", "to": "blocks", "label": "canonical frames", "classification": "sequence-disjoint", "variant": "emphasis", "route": "straight", "labelAt": [207, 143] },
+    { "from": "blocks", "to": "prediction", "label": "pixels / residuals", "classification": "matched input", "variant": "default", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [315, 316] },
+    { "from": "blocks", "to": "rvq", "label": "intra vectors", "classification": "baseline", "variant": "default", "route": "straight", "labelAt": [422, 143] },
+    { "from": "prediction", "to": "rvq", "label": "prediction residual", "classification": "extension", "variant": "dashed", "fromSide": "right", "toSide": "bottom", "via": [[422, 499], [530, 499], [530, 186]], "labelAt": [445, 555] },
+    { "from": "rvq", "to": "entropy", "label": "stage indices", "classification": "symbols", "variant": "default", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [530, 316] },
+    { "from": "entropy", "to": "packets", "label": "coded bytes", "classification": "source stream", "variant": "emphasis", "fromSide": "right", "toSide": "bottom", "via": [[638, 499], [745, 499], [745, 186]], "labelAt": [675, 450] },
+    { "from": "packets", "to": "protection", "label": "source packets", "classification": "same ordering", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [745, 255] },
+    { "from": "protection", "to": "channel", "label": "protected stream", "classification": "fixed budget", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [790, 510] },
+    { "from": "channel", "to": "decode", "label": "received packets", "classification": "loss trace", "variant": "emphasis", "fromSide": "right", "toSide": "bottom", "via": [[852, 613], [960, 613], [960, 186]], "labelAt": [886, 599] },
+    { "from": "decode", "to": "results", "label": "reconstruction", "classification": "paired run", "variant": "default", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [960, 316] },
+    { "from": "audit", "to": "results", "label": "reference + metadata", "classification": "ground truth", "variant": "dashed", "fromSide": "bottom", "toSide": "left", "via": [[100, 680], [880, 680], [880, 499]], "labelAt": [484, 665] }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Baseline First",
+      "items": [
+        "Identity harness, single-stage VQ, then greedy intra RVQ",
+        "Measured streams replace theoretical index rates before resilience claims",
+        "Inter prediction and color are integrated only after intra gates pass"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Controlled Hypothesis",
+      "items": [
+        "Equal and unequal protection share the exact source stream and total bytes",
+        "Earlier-stage packets receive larger UEP weights because later stages depend on their prefix",
+        "IID and burst losses are paired across deterministic channel seeds"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Evidence Contract",
+      "items": [
+        "Pooled PSNR-Y is primary; SSIM-Y, recovery, runtime, and byte accounting are secondary",
+        "All results point to a config hash, code revision, model hash, and run directory",
+        "A negative UEP result remains a valid and reportable outcome"
+      ]
+    }
+  ]
+}
