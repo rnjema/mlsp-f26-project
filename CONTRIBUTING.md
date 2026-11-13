@@ -54,7 +54,7 @@ manage the venv with uv instead.
 Before asking for review, all of the following must hold:
 
 - `python -m pytest -q` passes (run it, don't assume it).
-- `python -m vcrvq.experiment smoke` passes if you touched codec, transport, or
+- `python -m vcrvq.experiment` passes if you touched codec, transport, or
   channel code.
 - `make lint` passes if you touched `vcrvq/` (run `make format` first).
 - Docs that describe the changed behavior are updated in the same commit —

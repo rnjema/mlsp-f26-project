@@ -8,6 +8,11 @@ The work is baseline-first. We establish single-stage vector quantization, intra
 
 ## Architecture
 
+The publication-ready, zoomable version of this flow is
+[reports/figures/project-plan.html](reports/figures/project-plan.html). It includes
+dark/light themes and SVG/PNG export controls; its editable source is
+[reports/figures/project-plan.dataflow.json](reports/figures/project-plan.dataflow.json).
+
 ```mermaid
 flowchart LR
     M[Committed dataset manifest] --> D[Immutable Y4M data]
@@ -49,7 +54,7 @@ Then, in either environment:
 
 ```powershell
 python -m pip install -e ".[dev,preview]"   # drop ,preview if you skip notebook video playback
-python -m vcrvq.experiment smoke
+python -m vcrvq.experiment
 python -m pytest -q
 ```
 
@@ -58,6 +63,8 @@ Download and audit the exact Xiph variants declared in `configs/datasets.yaml`:
 ```powershell
 python -m vcrvq.dataset download
 python -m vcrvq.dataset audit
+python -m vcrvq.eda
+python -m vcrvq.baseline
 ```
 
 The audit records dimensions, rational frame rate, chroma format, frame count, SHA-256, source URL, and split. It also writes one luma preview per sequence to `reports/figures/data_previews/`. Raw files remain under the ignored `data/raw/` directory.
@@ -72,7 +79,24 @@ The audit records dimensions, rational frame rate, chroma format, frame count, S
 
 Headline rate is total transmitted bits per luma pixel, including serialized payload, headers, padding, model/table bootstrap bytes, motion data, and parity. Lost packets count as transmitted. Quality is pooled luma PSNR, supplemented by mean frame PSNR/SSIM and per-frame traces.
 
-Working dates are team-confirmed because the source documents disagree: proposal October 31, midterm November 10, and final report/video December 3, 2026.
+## Proposal-stage evidence (October 30, 2026)
+
+All six declared files have been downloaded and pass exact SHA-256, dimension,
+frame-count, frame-rate, and chroma audits. The corpus contains 1,760 CIF frames.
+Simple EDA already demonstrates the intended content spread: temporal luma MAE
+ranges from 0.70 for Akiyo to 16.82 for Football, while the held-out Foreman clip
+is also motion-heavy at 8.28. This supports using Football as the main stress case
+without tuning codebooks or policy on it.
+
+On 4,096 balanced training blocks and 4,096 Hall Monitor validation blocks, the
+initial pixel-domain VQ sweep produced 19.65, 20.95, and 22.15 dB sample PSNR-Y
+for `K={16,64,256}`. A two-stage `K=64` greedy RVQ reached 22.82 dB. These are
+proposal-stage block-sample results at theoretical index rates only—not final
+entropy-coded video RD claims. The exact evidence is in
+[reports/eda_summary.csv](reports/eda_summary.csv) and
+[reports/exploration_baseline.csv](reports/exploration_baseline.csv).
+
+The latest course announcement fixes the working dates: proposal October 31, midpoint report November 14, and final report/video December 3, 2026. The midpoint report must contain the literature review, baselines, methodology, and initial results.
 
 ## Repository map
 
@@ -87,4 +111,6 @@ tests/                   unit and integration acceptance checks
 vcrvq/                   codec, transport, channel, metrics, and data code
 ```
 
-Start with [the experiment runbook](docs/docs/runbook.md). Every report claim must resolve to a committed configuration and an immutable run directory.
+Start with [the one-page proposal](reports/proposal-one-page.md) and
+[the experiment runbook](docs/docs/runbook.md). Every final report claim must
+resolve to a committed configuration and an immutable run directory.

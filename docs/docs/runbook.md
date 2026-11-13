@@ -4,7 +4,7 @@
 
 **Question:** At equal transmitted bitrate, does allocating more error protection to earlier RVQ stages improve reconstruction under independent and burst packet loss?
 
-The team-confirmed dates are proposal **October 31**, midterm **November 10**, and final report/video **December 3, 2026**. These dates override conflicting blueprint and course-document dates for internal planning; confirm any LMS change immediately.
+The latest course announcement sets the one-page proposal for **October 31**, the midpoint report for **November 14**, and the final report/video for **December 3, 2026**. The midpoint must include the literature review, baselines, methodology, and initial results. These dates replace the conflicting dates in earlier blueprints and course PDFs.
 
 Committed scope: non-neural luma-first/full-color VQ and RVQ, canonical Huffman streams, intra and predictive inter modes, packet erasures, temporal-copy concealment, and equal-budget equal/unequal protection. ECVQ is secondary. Wyner-Ziv, LDPC, arithmetic coding, Kalman concealment, and network emulation are deferred.
 
@@ -32,7 +32,7 @@ Run:
 
 ```powershell
 python -m pytest -q
-python -m vcrvq.experiment smoke
+python -m vcrvq.experiment
 python -m vcrvq.dataset download
 python -m vcrvq.dataset audit
 ```
@@ -65,19 +65,19 @@ Member A serializes VQ/RVQ models and training provenance. Member B validates ex
 
 Gate: independent decoding uses only stream/bootstrap data; all alphabet symbols are encodable; truncated streams fail explicitly; validation RD curves use measured bytes; 0%-loss packetization is bit-exact relative to the entropy-decoded stream.
 
-## R2 — midterm integration, Nov 7–9
+## R2 — midpoint integration, Nov 7–13
 
-Implement stage packetization, IID loss, temporal copy, and preliminary stage-removal/error-sensitivity plots. Freeze the checkpoint on Nov 9.
+Implement stage packetization, IID loss, temporal copy, and preliminary stage-removal/error-sensitivity plots. Freeze the checkpoint on Nov 13.
 
-Gate: channel traces are deterministic; empirical IID rate is within sampling uncertainty; equal-budget allocation totals match exactly; failure states appear in logs. The Nov 10 report contains a working intra pipeline, baseline RD evidence, and honest risks.
+Gate: channel traces are deterministic; empirical IID rate is within sampling uncertainty; equal-budget allocation totals match exactly; failure states appear in logs. The Nov 14 report contains the literature review, working intra pipeline, baseline RD evidence, methodology, initial results, and honest risks.
 
-## R3 — inter and color, Nov 11–16
+## R3 — inter and color, Nov 15–18
 
 Member B leads integer-pixel SAD motion search, ±16 pixels, GOP 8, and full-color plane handling. Member A quantizes motion-compensated residuals. Member C counts motion data and protects it with base-stage data.
 
 Gate: the encoder uses its reconstructed reference; zero-loss encoder/decoder prediction agrees; Y, Cb, and Cr are coded; uniform RS protection provides the operating resilience baseline.
 
-## R4 — main UEP study, Nov 17–23
+## R4 — main UEP study, Nov 19–24
 
 Freeze one validation-selected four-stage source stream. Compare equal weights 1:1:1:1 with UEP weights 8:4:2:1 at 20% parity. Hold source stream, total parity packets, headers, padding, packet order, FEC grouping, concealment, and one-frame delay fixed.
 
@@ -85,7 +85,7 @@ Run IID and mean-burst-5 channels at 0%, 1%, 3%, and 5%. Run 0% once; use seeds 
 
 Gate: paired transmitted bytes match; test fixtures demonstrate RS recovery through its parity capacity and failure beyond it; per-sequence paired quality differences and 95% channel-seed bootstrap intervals are produced. A negative UEP result is retained.
 
-## R5/R6 — frozen testing and report, Nov 24–Dec 3
+## R5/R6 — frozen testing and report, Nov 25–Dec 3
 
 Run Foreman and Football once with frozen settings, then parity fractions 10%/30% and burst lengths 2/10 for sensitivity. Generate per-sequence RD, quality-versus-loss, drift/recovery traces, stage contributions, runtime, and failure examples.
 

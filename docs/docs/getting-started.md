@@ -13,7 +13,7 @@ conda env update --name mslp_f26_p2_vcrvq --file environment.yml --prune
 conda activate mslp_f26_p2_vcrvq
 python -m pip install -e ".[dev]"
 python -m pytest -q
-python -m vcrvq.experiment smoke
+python -m vcrvq.experiment
 ```
 
 The smoke run generates a small moving clip, checks exact block round trips, trains a two-stage RVQ, entropy-codes every stage, verifies equal parity budgets and zero-loss FEC recovery, and writes immutable metadata under `reports/runs/`.
