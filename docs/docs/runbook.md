@@ -63,7 +63,7 @@ Every issue states inputs, outputs, acceptance checks, owner, and reviewer. Keep
 
 Member A serializes VQ/RVQ models and training provenance. Member B validates exact frame/block/color reconstruction and metric alignment. Member C finalizes canonical Huffman packet payloads and immutable run output.
 
-Gate: independent decoding uses only stream/bootstrap data; all alphabet symbols are encodable; truncated streams fail explicitly; validation RD curves use measured bytes; 0%-loss packetization is bit-exact relative to the entropy-decoded stream.
+Gate: independent decoding uses only stream/bootstrap data; all alphabet symbols are encodable; truncated streams fail explicitly; validation RD curves use measured bytes; 0%-loss packetization is bit-exact relative to the entropy-decoded stream. Measured-byte RD curves are produced on main by `python -m vcrvq.baseline sweep`. The midterm-checkpoint validation/test evidence is registered in `reports/results.csv` (run id `20261112-midterm-checkpoint-6ffd011`, adopted from the parallel branch implementation); the frozen final evaluation must re-run on the consolidated `vcrvq` pipeline rather than cite those rows.
 
 ## R2 — midpoint integration, Nov 7–13
 

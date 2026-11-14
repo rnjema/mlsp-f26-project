@@ -43,7 +43,8 @@ make format && make lint             # black (line length 99) + flake8 + isort
 python -m vcrvq.dataset download     # fetch manifest Y4M files
 python -m vcrvq.dataset audit        # verify SHA-256/dimensions, write previews
 python -m vcrvq.eda                  # exploratory data analysis
-python -m vcrvq.baseline             # baseline RD sweep
+python -m vcrvq.baseline             # block-sample baseline exploration
+python -m vcrvq.baseline sweep       # full-video measured-byte RD sweep (validation by default)
 ```
 
 Console scripts from `pyproject.toml`: `vcrvq-data`, `vcrvq-smoke`, `vcrvq-eda`,
@@ -54,7 +55,7 @@ needed for notebook video playback; the codec core and tests must run without it
 
 | Path | Contents |
 |---|---|
-| `vcrvq/` | codec package: `blocks`, `quantization` (VQ/RVQ), `entropy` (canonical Huffman), `transport` (packetize + RS), `channel` (IID/burst loss), `metrics`, `motion`, `io` (Y4M), `features` |
+| `vcrvq/` | codec package: `blocks`, `quantization` (VQ/RVQ), `entropy` (canonical Huffman), `stream` (measured-byte container), `transport` (packetize + RS), `channel` (IID/burst loss), `metrics`, `motion`, `io` (Y4M), `features` |
 | `vcrvq/experiment.py` | versioned experiment entry points + deterministic smoke run; writes immutable run dirs under `reports/runs/` |
 | `vcrvq/dataset.py` | manifest-driven Y4M download/audit CLI |
 | `vcrvq/eda.py`, `vcrvq/baseline.py` | EDA and baseline RD evidence entry points |

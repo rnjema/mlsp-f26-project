@@ -65,6 +65,7 @@ python -m vcrvq.dataset download
 python -m vcrvq.dataset audit
 python -m vcrvq.eda
 python -m vcrvq.baseline
+python -m vcrvq.baseline sweep --help   # full-video measured-byte RD sweep (validation split by default)
 ```
 
 The audit records dimensions, rational frame rate, chroma format, frame count, SHA-256, source URL, and split. It also writes one luma preview per sequence to `reports/figures/data_previews/`. Raw files remain under the ignored `data/raw/` directory.
