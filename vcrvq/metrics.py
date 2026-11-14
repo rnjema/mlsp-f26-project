@@ -78,6 +78,32 @@ def bd_rate(anchor_rate: np.ndarray, anchor_quality: np.ndarray, test_rate: np.n
     return (math.exp(mean_log_difference) - 1.0) * 100.0
 
 
+def bd_quality(anchor_rate: np.ndarray, anchor_quality: np.ndarray, test_rate: np.ndarray, test_quality: np.ndarray) -> float:
+    """Bjontegaard delta quality (e.g. dB) of test vs anchor over the shared log-rate range.
+
+    Positive means the test curve reaches higher quality at equal rate.
+    """
+    curves = []
+    for rate, quality in ((anchor_rate, anchor_quality), (test_rate, test_quality)):
+        rate = np.asarray(rate, dtype=float)
+        quality = np.asarray(quality, dtype=float)
+        if len(rate) < 4 or rate.shape != quality.shape or np.any(rate <= 0) or not np.all(np.isfinite(rate)) or not np.all(np.isfinite(quality)):
+            raise ValueError("BD-quality needs four finite positive-rate points per curve")
+        order = np.argsort(rate)
+        rate, quality = rate[order], quality[order]
+        if np.any(np.diff(rate) <= 0) or np.any(np.diff(quality) <= 0):
+            raise ValueError("BD-quality requires strictly monotone rate-quality curves")
+        curves.append((np.log(rate), quality))
+    lower = max(curves[0][0][0], curves[1][0][0])
+    upper = min(curves[0][0][-1], curves[1][0][-1])
+    if upper <= lower:
+        raise ValueError("BD-quality curves have no shared rate interval")
+    grid = np.linspace(lower, upper, 1000)
+    anchor_curve = PchipInterpolator(curves[0][0], curves[0][1])(grid)
+    test_curve = PchipInterpolator(curves[1][0], curves[1][1])(grid)
+    return float(np.trapezoid(test_curve - anchor_curve, grid) / (upper - lower))
+
+
 def paired_bootstrap_interval(differences: np.ndarray, seed: int = 0, samples: int = 10000) -> tuple[float, float, float]:
     values = np.asarray(differences, dtype=float)
     if values.ndim != 1 or not len(values):
