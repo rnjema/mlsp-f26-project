@@ -1,0 +1,53 @@
+22:08:27 skip akiyo_cif.y4m (exists)
+22:08:27 skip news_cif.y4m (exists)
+22:08:27 skip mother_daughter_cif.y4m (exists)
+22:08:27 skip hall_monitor_cif.y4m (exists)
+22:08:27 skip foreman_cif.y4m (exists)
+22:08:27 skip football_cif.y4m (exists)
+22:08:27 === ablate-block ===
+22:08:27 akiyo            train 300 frames  29.97 fps
+22:08:27 news             train 300 frames  29.97 fps
+22:08:27 mother_daughter  train 300 frames  29.97 fps
+22:08:27 training vectors: 2851200 x 16
+22:08:27 training rvq_k64_l6_b4 (K=64, L=6, 4x4 blocks)
+22:09:12   stage 1/6 K=64: residual MSE 86.20 (44.6s)
+22:09:52   stage 2/6 K=64: residual MSE 39.48 (40.6s)
+22:10:05   stage 3/6 K=64: residual MSE 23.81 (12.9s)
+22:10:48   stage 4/6 K=64: residual MSE 15.03 (42.9s)
+22:11:33   stage 5/6 K=64: residual MSE 10.10 (45.1s)
+22:12:22   stage 6/6 K=64: residual MSE 6.97 (48.4s)
+22:12:27   stage 1 Huffman: 5.261 bits/index (fixed-length 6)
+22:12:27   stage 2 Huffman: 4.832 bits/index (fixed-length 6)
+22:12:27   stage 3 Huffman: 4.973 bits/index (fixed-length 6)
+22:12:27   stage 4 Huffman: 4.648 bits/index (fixed-length 6)
+22:12:27   stage 5 Huffman: 4.784 bits/index (fixed-length 6)
+22:12:27   stage 6 Huffman: 4.809 bits/index (fixed-length 6)
+22:12:27 trained rvq_k64_l6_b4 in 239.8s
+22:12:27 foreman          test  300 frames  29.97 fps
+22:12:27 foreman: identity round trip exact (raw luma 8 bpp)
+22:12:36 foreman       RVQ 4x4 K=64   L=1  0.3783 bpp (stream 0.3772)  PSNR 26.02 dB  SSIM 0.7206  enc 296 fps  dec 468 fps
+22:12:50 foreman       RVQ 4x4 K=64   L=2  0.7476 bpp (stream 0.7454)  PSNR 28.98 dB  SSIM 0.8322  enc 164 fps  dec 255 fps
+22:13:07 foreman       RVQ 4x4 K=64   L=3  1.1358 bpp (stream 1.1326)  PSNR 30.76 dB  SSIM 0.8890  enc 120 fps  dec 216 fps
+22:13:29 foreman       RVQ 4x4 K=64   L=4  1.4975 bpp (stream 1.4931)  PSNR 32.31 dB  SSIM 0.9205  enc 83 fps  dec 150 fps
+22:13:56 foreman       RVQ 4x4 K=64   L=5  1.8554 bpp (stream 1.8499)  PSNR 33.74 dB  SSIM 0.9409  enc 70 fps  dec 119 fps
+22:14:39 foreman       RVQ 4x4 K=64   L=6  2.2255 bpp (stream 2.2189)  PSNR 34.92 dB  SSIM 0.9550  enc 47 fps  dec 64 fps
+22:14:46 foreman       RVQ 8x8 K=64   L=1  0.1005 bpp (stream 0.0962)  PSNR 22.74 dB  SSIM 0.6096  enc 610 fps  dec 677 fps
+22:14:55 foreman       RVQ 8x8 K=64   L=2  0.1978 bpp (stream 0.1891)  PSNR 25.30 dB  SSIM 0.6855  enc 333 fps  dec 501 fps
+22:15:06 foreman       RVQ 8x8 K=64   L=3  0.2891 bpp (stream 0.2761)  PSNR 26.57 dB  SSIM 0.7417  enc 228 fps  dec 379 fps
+22:15:19 foreman       RVQ 8x8 K=64   L=4  0.3838 bpp (stream 0.3665)  PSNR 27.53 dB  SSIM 0.7833  enc 187 fps  dec 272 fps
+22:15:35 foreman       RVQ 8x8 K=64   L=5  0.4752 bpp (stream 0.4536)  PSNR 28.27 dB  SSIM 0.8101  enc 148 fps  dec 244 fps
+22:15:52 foreman       RVQ 8x8 K=64   L=6  0.5705 bpp (stream 0.5446)  PSNR 28.95 dB  SSIM 0.8323  enc 118 fps  dec 195 fps
+22:15:52 football         test  260 frames  30.00 fps
+22:15:53 football: identity round trip exact (raw luma 8 bpp)
+22:16:03 football      RVQ 4x4 K=64   L=1  0.3491 bpp (stream 0.3478)  PSNR 26.39 dB  SSIM 0.7363  enc 221 fps  dec 307 fps
+22:16:18 football      RVQ 4x4 K=64   L=2  0.7145 bpp (stream 0.7119)  PSNR 29.43 dB  SSIM 0.8680  enc 130 fps  dec 198 fps
+22:16:38 football      RVQ 4x4 K=64   L=3  1.0946 bpp (stream 1.0908)  PSNR 31.49 dB  SSIM 0.9200  enc 89 fps  dec 138 fps
+22:17:03 football      RVQ 4x4 K=64   L=4  1.4520 bpp (stream 1.4469)  PSNR 33.31 dB  SSIM 0.9458  enc 70 fps  dec 114 fps
+22:17:32 football      RVQ 4x4 K=64   L=5  1.8099 bpp (stream 1.8036)  PSNR 34.90 dB  SSIM 0.9618  enc 51 fps  dec 88 fps
+22:18:02 football      RVQ 4x4 K=64   L=6  2.1733 bpp (stream 2.1657)  PSNR 36.37 dB  SSIM 0.9722  enc 53 fps  dec 89 fps
+22:18:07 football      RVQ 8x8 K=64   L=1  0.0891 bpp (stream 0.0841)  PSNR 23.40 dB  SSIM 0.5891  enc 664 fps  dec 838 fps
+22:18:15 football      RVQ 8x8 K=64   L=2  0.1803 bpp (stream 0.1703)  PSNR 25.17 dB  SSIM 0.6883  enc 372 fps  dec 506 fps
+22:18:23 football      RVQ 8x8 K=64   L=3  0.2720 bpp (stream 0.2570)  PSNR 26.41 dB  SSIM 0.7487  enc 281 fps  dec 466 fps
+22:18:32 football      RVQ 8x8 K=64   L=4  0.3667 bpp (stream 0.3467)  PSNR 27.33 dB  SSIM 0.7932  enc 226 fps  dec 396 fps
+22:18:43 football      RVQ 8x8 K=64   L=5  0.4600 bpp (stream 0.4350)  PSNR 28.14 dB  SSIM 0.8263  enc 173 fps  dec 303 fps
+22:18:55 football      RVQ 8x8 K=64   L=6  0.5563 bpp (stream 0.5263)  PSNR 28.86 dB  SSIM 0.8498  enc 150 fps  dec 275 fps

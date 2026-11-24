@@ -1,0 +1,57 @@
+22:43:04 skip akiyo_cif.y4m (exists)
+22:43:04 skip news_cif.y4m (exists)
+22:43:04 skip mother_daughter_cif.y4m (exists)
+22:43:04 skip hall_monitor_cif.y4m (exists)
+22:43:04 skip foreman_cif.y4m (exists)
+22:43:04 skip football_cif.y4m (exists)
+22:43:04 === final-rd ===
+22:43:04 hall_monitor     val   300 frames  29.97 fps
+22:43:04 foreman          test  300 frames  29.97 fps
+22:43:04 football         test  260 frames  30.00 fps
+22:43:04 final-rd: 210 encodes on 12 workers
+23:00:41 hall_monitor  lam=6     0.6151 bpp   1799 kbps  PSNR-Y 35.68  YUV 37.10  SSIM 0.9507  skip 18%
+23:00:41 hall_monitor  lam=12    0.3535 bpp   1004 kbps  PSNR-Y 35.16  YUV 36.44  SSIM 0.9364  skip 53%
+23:00:41 hall_monitor  lam=25    0.2269 bpp    619 kbps  PSNR-Y 34.26  YUV 35.42  SSIM 0.9204  skip 73%
+23:00:41 hall_monitor  lam=50    0.1712 bpp    450 kbps  PSNR-Y 33.12  YUV 34.31  SSIM 0.9015  skip 84%
+23:00:41 hall_monitor  lam=100   0.1369 bpp    346 kbps  PSNR-Y 31.64  YUV 33.10  SSIM 0.8740  skip 91%
+23:00:41 hall_monitor  lam=200   0.1191 bpp    292 kbps  PSNR-Y 30.01  YUV 31.79  SSIM 0.8428  skip 94%
+23:00:41 hall_monitor  lam=400   0.1117 bpp    269 kbps  PSNR-Y 28.03  YUV 30.05  SSIM 0.8037  skip 93%
+23:00:41 hall_monitor  lam=800   0.1025 bpp    242 kbps  PSNR-Y 25.93  YUV 27.79  SSIM 0.7599  skip 92%
+23:00:41 hall_monitor  lam=1600  0.0866 bpp    193 kbps  PSNR-Y 23.84  YUV 24.69  SSIM 0.7106  skip 84%
+23:00:41 foreman       lam=6     0.6321 bpp   1851 kbps  PSNR-Y 33.71  YUV 36.04  SSIM 0.9218  skip 24%
+23:00:41 foreman       lam=12    0.5056 bpp   1466 kbps  PSNR-Y 33.39  YUV 35.45  SSIM 0.9079  skip 35%
+23:00:41 foreman       lam=25    0.3774 bpp   1077 kbps  PSNR-Y 32.69  YUV 34.50  SSIM 0.8834  skip 48%
+23:00:41 foreman       lam=50    0.2805 bpp    782 kbps  PSNR-Y 31.69  YUV 33.43  SSIM 0.8523  skip 61%
+23:00:41 foreman       lam=100   0.2039 bpp    549 kbps  PSNR-Y 30.34  YUV 32.02  SSIM 0.8092  skip 74%
+23:00:41 foreman       lam=200   0.1525 bpp    394 kbps  PSNR-Y 28.93  YUV 30.65  SSIM 0.7612  skip 83%
+23:00:41 foreman       lam=400   0.1263 bpp    314 kbps  PSNR-Y 27.48  YUV 28.77  SSIM 0.7097  skip 86%
+23:00:41 foreman       lam=800   0.1092 bpp    262 kbps  PSNR-Y 26.13  YUV 27.21  SSIM 0.6647  skip 89%
+23:00:41 foreman       lam=1600  0.0978 bpp    227 kbps  PSNR-Y 24.82  YUV 25.79  SSIM 0.6317  skip 85%
+23:00:41 football      lam=6     0.9193 bpp   2715 kbps  PSNR-Y 32.57  YUV 34.63  SSIM 0.9266  skip 7%
+23:00:41 football      lam=12    0.7733 bpp   2271 kbps  PSNR-Y 32.39  YUV 34.25  SSIM 0.9166  skip 15%
+23:00:41 football      lam=25    0.6060 bpp   1762 kbps  PSNR-Y 31.93  YUV 33.53  SSIM 0.8931  skip 27%
+23:00:41 football      lam=50    0.4744 bpp   1362 kbps  PSNR-Y 31.26  YUV 32.54  SSIM 0.8612  skip 38%
+23:00:41 football      lam=100   0.3725 bpp   1052 kbps  PSNR-Y 30.27  YUV 31.44  SSIM 0.8164  skip 52%
+23:00:41 football      lam=200   0.2929 bpp    810 kbps  PSNR-Y 29.00  YUV 30.23  SSIM 0.7605  skip 61%
+23:00:41 football      lam=400   0.2394 bpp    647 kbps  PSNR-Y 27.58  YUV 28.96  SSIM 0.7035  skip 66%
+23:00:41 football      lam=800   0.1947 bpp    512 kbps  PSNR-Y 26.13  YUV 27.23  SSIM 0.6495  skip 73%
+23:00:41 football      lam=1600  0.1544 bpp    389 kbps  PSNR-Y 24.86  YUV 25.29  SSIM 0.6160  skip 61%
+23:00:41 hall_monitor     val    11 frames  29.97 fps
+23:00:48 foreman          test   11 frames  29.97 fps
+23:00:54 football         test   11 frames  30.00 fps
+23:01:00 final-rd done in 1075s
+23:01:04 skip akiyo_cif.y4m (exists)
+23:01:04 skip news_cif.y4m (exists)
+23:01:04 skip mother_daughter_cif.y4m (exists)
+23:01:04 skip hall_monitor_cif.y4m (exists)
+23:01:04 skip foreman_cif.y4m (exists)
+23:01:04 skip football_cif.y4m (exists)
+23:01:04 === final-loss ===
+23:01:04 foreman          test  300 frames  29.97 fps
+23:01:04 football         test  260 frames  30.00 fps
+23:01:04 final-loss: 1148 decodes on 12 workers
+23:16:16 final-loss done in 912s
+23:16:22 === report ===
+23:16:25 wrote plots and summary.md in C:\Users\adrin\OneDrive\Documents\CMU\Semester III - Pitts\MLSP\Group Project\Side Code\results
+23:16:32 foreman          test  300 frames  29.97 fps
+23:17:10 wrote final plots and final_summary.md in C:\Users\adrin\OneDrive\Documents\CMU\Semester III - Pitts\MLSP\Group Project\Side Code\results

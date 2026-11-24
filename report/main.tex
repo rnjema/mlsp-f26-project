@@ -1,0 +1,540 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\graphicspath{{figures/}}
+\newcommand{\bpp}{\,\text{bpp}}
+\newcommand{\dB}{\,\text{dB}}
+\newcommand{\kbps}{\,\text{kbit/s}}
+
+\begin{document}
+
+\title{Robust RVQ Video Compression:\\ Final Report}
+
+\author{
+\IEEEauthorblockN{Adrine Uwera}
+\IEEEauthorblockA{\textit{Carnegie Mellon University}\\
+auwera@andrew.cmu.edu}
+\and
+\IEEEauthorblockN{Ramsey Njema}
+\IEEEauthorblockA{\textit{Carnegie Mellon University}\\
+rnjema@andrew.cmu.edu}
+\and
+\IEEEauthorblockN{Sylvia Kipkemoi}
+\IEEEauthorblockA{\textit{Carnegie Mellon University}\\
+skipkemo@andrew.cmu.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+We build a complete non-neural video codec around residual vector
+quantization (RVQ) and test it end to end: it compresses raw CIF video into
+packets, sends them over a simulated lossy network, and reconstructs the
+video. Luma and chroma blocks are coded with intra RVQ or with RVQ of the
+motion-compensated residual. A rate--distortion (RD) decision picks, for every
+block, the prediction type and how many RVQ stages to send. The indices are
+Huffman coded into MTU-sized packets in three layers. Because RVQ is embedded,
+losing a refinement layer only removes stages. All codebooks and entropy
+tables are trained on held-out sequences. On the test sequences the codec
+needs 54\% (foreman) and 29\% (football) fewer bits than the single-stage VQ
+baseline, measured in BD-rate, even though the baseline's rate omits chroma.
+Against Motion-JPEG it saves 43\% on foreman and breaks even on the
+high-motion football. At 5\% packet loss, Kalman tracking of motion vectors
+gains 0.8--1.4\dB{} over copy concealment. XOR parity with a 24\% overhead
+recovers a further 2.4--3.6\dB{} under independent losses, but little under
+bursty losses.
+\end{abstract}
+
+\begin{IEEEkeywords}
+residual vector quantization, video coding, motion compensation, rate--distortion optimization, error concealment, Kalman filter, forward error correction
+\end{IEEEkeywords}
+
+\section{Introduction}
+Vector quantization (VQ) maps a block of pixels to the index of its nearest
+codeword in a learned codebook~\cite{gersho1992}. Single-stage VQ scales badly:
+one more bit per block doubles the codebook, so storage and search cost grow
+exponentially with rate. Residual (multistage) VQ~\cite{juang1982} quantizes in
+$L$ stages. Each stage codes the error left by the stages before it, giving
+$L\log_2K$ bits per block for only $LK$ stored codewords. RVQ is also
+\emph{embedded}: any prefix of the stages decodes to a coarser but valid
+reconstruction.
+
+At the mid-term we showed that intra-frame luma RVQ outperforms single-stage VQ
+once the model size is counted. This report completes the system required by
+the project (Fig.~\ref{fig:pipeline}):
+\begin{enumerate}
+  \item preprocessing to YUV 4:2:0 blocks, now including chroma;
+  \item intra and inter (motion-compensated) RVQ, with per-block RD choice of
+        the number of stages;
+  \item entropy coding of modes, motion vectors and indices;
+  \item packetization into layers, parity packets, and two packet-loss
+        channels (0--5\%);
+  \item decoding with four concealment methods.
+\end{enumerate}
+We evaluate rate--distortion against the VQ baseline and Motion-JPEG, run
+ablations on stages, codebook size, block size and prediction structure, and
+measure robustness to packet loss.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=0.85cm, inner sep=3pt, fill=gray!8},
+    stage/.style={box, fill=blue!8},
+    net/.style={box, fill=orange!10},
+    arr/.style={-{Stealth[length=4pt]}, thick},
+    node distance=0.3cm and 0.3cm]
+  \node[box] (in) {YUV 4:2:0\\frame};
+  \node[box, right=of in] (me) {Motion\\search};
+  \node[stage, right=of me] (rd) {Intra / inter RVQ\\RD mode + depth};
+  \node[stage, right=of rd] (huf) {Huffman\\(modes, MVs,\\indices)};
+  \node[net, below=0.55cm of huf] (pk) {Packets\\layers 0/1/2};
+  \node[net, left=of pk] (ch) {Parity +\\loss channel};
+  \node[box, left=of ch] (dec) {Decoder +\\concealment};
+  \node[box, left=of dec] (out) {Video};
+  \draw[arr] (in) -- (me); \draw[arr] (me) -- (rd); \draw[arr] (rd) -- (huf); \draw[arr] (huf) -- (pk);
+  \draw[arr] (pk) -- (ch); \draw[arr] (ch) -- (dec); \draw[arr] (dec) -- (out);
+  \draw[arr, dashed] (rd.south) |- ++(0,-0.25) -| node[pos=0.25, below, font=\scriptsize] {reconstruction = reference} (me.south);
+\end{tikzpicture}}
+\caption{The final system. The encoder predicts from its own reconstruction
+(closed loop), so encoder and decoder agree exactly when no packet is lost.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Method}
+\subsection{Blocks and Codebooks}
+Frames are $352\times288$ YUV 4:2:0. Each $8\times8$ luma block
+($\mathbf{x}\in\mathbb{R}^{64}$) has co-located $4\times4$ Cb and Cr blocks,
+which are coded jointly as one vector $\mathbf{x}_c\in\mathbb{R}^{32}$. We
+train four RVQ models with $K=64$, which was selected on validation at the
+mid-term:
+\begin{itemize}
+  \item luma intra, 8 stages, trained on $\mathbf{x}-128$;
+  \item chroma intra, 4 stages;
+  \item luma inter, 8 stages, trained on motion-compensated residuals;
+  \item chroma inter, 4 stages.
+\end{itemize}
+Each stage is trained with mini-batch $k$-means plus three Lloyd iterations
+on the residual of the previous stages. The intra models use every second
+frame of the three training sequences (712{,}800 vectors). The inter models
+use residuals from motion search on the original frames, keeping only blocks
+whose residual MSE exceeds 4 (117{,}644 vectors), because skipped blocks never
+use the codebook. Codebooks are stored as int8 with one scale per stage, and
+each stage is rounded before the next one is trained. The whole model is
+80\,KB, plus 7\,KB of Huffman tables.
+
+\subsection{Motion Estimation and Prediction}
+Integer-pel full search over $\pm15$ pixels, the usual range for CIF, uses
+cost $\text{SAD}+\lambda_{mv}\min(\|\mathbf{v}\|_1,\|\mathbf{v}-\bar{\mathbf{v}}\|_1)$.
+Here $\bar{\mathbf{v}}$ is the frame's median vector and $\lambda_{mv}=4$.
+The second term makes camera pans produce uniform vector fields, which are
+cheap to code. Chroma uses $\mathbf{v}/2$ with bilinear half-pel
+interpolation. Motion search runs on the original frames, so it can be cached.
+Prediction uses the reconstructed reference. Frames are I-frames every 30
+frames (GOP 30) and P-frames otherwise.
+
+\subsection{Rate--Distortion Mode Decision}
+For each block the encoder runs all RVQ stages for both intra and inter. This
+gives the squared error $D_d$ after $d$ stages and the Huffman bits $R_d$ of
+those stages. It then chooses the type $t\in\{\text{intra},\text{inter}\}$,
+the luma depth $d\in\{0,\dots,8\}$ and the chroma depth $c\in\{0,\dots,4\}$
+that minimise~\cite{sullivan1998}
+\begin{equation}
+J = D^{Y}_{t,d} + D^{C}_{t,c} + \lambda\bigl(R^{Y}_{t,d} + R^{C}_{t,c} + R^{\text{mode}}_{t,d,c} + R^{\text{mv}}_t\bigr).
+\end{equation}
+An inter block with $d=c=0$ and a predicted vector is a \emph{skip} block.
+Sweeping $\lambda\in\{6,12,\dots,1600\}$ traces the RD curve. Because the
+rates come from the trained code lengths and the code lengths depend on the
+decisions, the tables for each $\lambda$ are fitted by alternating decisions
+and Huffman fitting on 90-frame training clips (two passes).
+
+\subsection{Entropy Coding and Packets}
+A slice is one row of 44 blocks. Within a slice, the encoder codes:
+\begin{itemize}
+  \item block modes as Huffman symbols, $(t, d, c)$ or a run of 1--44 skip
+        blocks;
+  \item motion vectors as differences from the left neighbour, as one joint
+        symbol;
+  \item the indices of each stage with their own canonical Huffman table~\cite{huffman1952}, separate for luma
+        and chroma and for intra and inter.
+\end{itemize}
+Vector prediction and skip runs never cross a slice. Consecutive slices form a
+group of at most 12 rows, sized so that every packet fits a 1200-byte MTU.
+Each group sends one packet per layer:
+\begin{itemize}
+  \item layer 0: modes, vectors and stage 1;
+  \item layer 1: stages 2--3;
+  \item layer 2: stages 4--8.
+\end{itemize}
+Every packet has a 5-byte header (frame, layer, first slice, slice count).
+A layer-$l$ packet is decodable once the same group's layer-0 packet arrives.
+If layer 1 or 2 is lost, those blocks keep only their first stages. If layer 0
+is lost, the group is lost and must be concealed. Every stream in this report
+was decoded from its packets and checked bit-exact against the encoder's
+reconstruction.
+
+\subsection{Channel, Parity and Concealment}
+Packets are dropped independently (Bernoulli) or by a Gilbert--Elliott chain~\cite{gilbert1960}.
+In the chain every packet sent in the bad state is lost, and the mean burst
+length is 4 packets. Parity packets carry the XOR of $G$ consecutive packets
+of one layer (length-prefixed and zero-padded), so any single loss in a block
+of $G$ is recovered. We compare two schemes:
+\begin{itemize}
+  \item \emph{equal} protection: $G=6$ on every layer;
+  \item \emph{unequal} protection (UEP): the same overhead spent on layer 0
+        only, which gives $G=3$.
+\end{itemize}
+A lost group is concealed~\cite{wang1998}: it is predicted from the previous decoded frame with no residual,
+using one of four motion vectors:
+\begin{enumerate}
+  \item \emph{copy}: the zero vector;
+  \item \emph{spatial}: the mean vector of the nearest received blocks above
+        and below in the same column;
+  \item \emph{Kalman}: a per-block random-walk Kalman filter tracks each
+        block's decoded vector over time ($q=0.5$, $r=1$) and its prediction
+        is used;
+  \item \emph{hybrid}: spatial when a neighbour exists, otherwise Kalman.
+\end{enumerate}
+Concealed frames are used as references, so errors propagate until the next
+I-frame.
+
+\section{Experimental Protocol}
+\textit{Data.} The data are CIF sequences from the Xiph collection. The
+training split (akiyo, news, mother\_daughter) is the only data used to fit
+codebooks and Huffman tables. The validation split (hall\_monitor) was used to
+select $K$. The test split (foreman, 300 frames, and football, 260 frames,
+which has high motion) is evaluated once with frozen models.
+
+\textit{Rate.} Bits per pixel are
+$8(B_\text{stream}+B_\text{model})/(N\cdot352\cdot288)$, where the stream
+includes every packet header and covers Y, Cb and Cr, and the model is counted
+once per sequence. The kbit/s values are for the stream only, at 30\,fps.
+
+\textit{Quality.} PSNR-Y is computed from the pooled MSE, and
+PSNR-YUV $=(6\,\text{Y}+\text{U}+\text{V})/8$. SSIM-Y is the mean per-frame
+SSIM~\cite{wang2004}. RD curves are compared with BD-rate and
+BD-PSNR~\cite{bjontegaard2001}.
+
+\textit{Compared coders.} We compare against three coders:
+\begin{itemize}
+  \item the single-stage VQ baseline from the mid-term, which is intra and
+        luma only, so its rate omits chroma and the comparison favours it;
+  \item our codec restricted to intra coding;
+  \item Motion-JPEG: libjpeg through Pillow, YCbCr 4:2:0, optimized Huffman
+        tables, quality 5--85.
+\end{itemize}
+
+\textit{Loss.} The loss experiments use $\lambda=100$ and loss rates of
+0.5--5\%, with 8 channel realisations per setting.
+
+\section{Results}
+\subsection{Rate--Distortion}
+Fig.~\ref{fig:rd} and Table~\ref{tab:bd} summarise the test results.
+Table~\ref{tab:ops} lists selected operating points. Inter prediction is what
+makes the codec competitive: on foreman, 74\% of P-frame blocks are skipped at
+$\lambda=100$. The codec reaches $30.3\dB$ at $549\kbps$, while MJPEG needs
+about $1.4$\,Mbit/s for $31\dB$. Against MJPEG the BD-rate is $-43\%$
+($+2.6\dB$). On football the codec beats MJPEG below about $0.5\bpp$ and falls
+behind above it, so over the shared range the two break even ($+0.1\%$). The
+validation sequence (hall\_monitor, mostly static) shows the largest gains:
+$31.6\dB$ at $346\kbps$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{final_rd_psnr.png}
+  \caption{Test rate--distortion (PSNR-Y, model counted, Y+C bits per luma pixel). The dashed mid-term curves are luma-only rates.}
+  \label{fig:rd}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{BD metrics of the proposed codec against each alternative on test (PSNR-Y, rate with the model). Negative BD-rate means the proposed codec needs fewer bits.}
+\label{tab:bd}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{foreman} & \multicolumn{2}{c}{football} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Reference & BD-rate & BD-PSNR & BD-rate & BD-PSNR \\
+\midrule
+VQ baseline (luma only)$^*$ & $-53.8\%$ & $+4.34\dB$ & $-29.1\%$ & $+1.40\dB$ \\
+Ours, intra only            & $-62.6\%$ & $+4.75\dB$ & $-36.0\%$ & $+2.31\dB$ \\
+Motion-JPEG                 & $-43.1\%$ & $+2.56\dB$ & $+0.1\%$  & $-0.27\dB$ \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize $^*$Its rate omits chroma, so the comparison favours the baseline.}
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Operating points of the proposed codec (Y+C, model counted in bpp). Skip = share of P-frame blocks skipped. Stages = mean luma stages per block.}
+\label{tab:ops}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Seq. & $\lambda$ & kbit/s & bpp & PSNR-Y & SSIM-Y & Skip & Stages \\
+\midrule
+\multirow{3}{*}{foreman}  & 6    & 1851 & 0.632 & 33.71 & 0.922 & 24\% & 5.36 \\
+                          & 100  & 549  & 0.204 & 30.34 & 0.809 & 74\% & 1.03 \\
+                          & 1600 & 227  & 0.098 & 24.82 & 0.632 & 85\% & 0.15 \\
+\midrule
+\multirow{3}{*}{football} & 6    & 2715 & 0.919 & 32.57 & 0.927 & 7\%  & 6.89 \\
+                          & 100  & 1052 & 0.373 & 30.27 & 0.816 & 52\% & 2.09 \\
+                          & 1600 & 389  & 0.154 & 24.86 & 0.616 & 61\% & 0.43 \\
+\midrule
+hall\_mon. (val)          & 100  & 346  & 0.137 & 31.64 & 0.874 & 91\% & 0.48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{final_example_frames.png}
+  \caption{Foreman frame 95. From left: original; our codec at $\lambda=100$ (no loss); MJPEG at a similar rate; 5\% packet loss with copy concealment; the same loss pattern with hybrid concealment.}
+  \label{fig:frames}
+\end{figure*}
+
+\subsection{Ablations}
+Fig.~\ref{fig:abl} and Table~\ref{tab:abl} report the ablations (BD-rate
+against the proposed codec; positive means more bits).
+\begin{itemize}
+  \item \emph{Prediction.} Intra-only coding costs $+167\%$ and $+56\%$.
+        GOP 10 costs $+12\%$ on foreman. A single I-frame (GOP 300) is
+        slightly better in RD terms ($-4\%$), but it is far worse for
+        robustness (Section~\ref{sec:loss}).
+  \item \emph{Stages.} Capping the luma depth at 1, 2 or 4 stages saturates
+        quality early, at $27$, $29$ and $31\dB$ on foreman. All 8 stages
+        are useful at high rates.
+  \item \emph{RD depth decision.} Forcing every block to use all stages costs
+        $+224\%$ and $+127\%$, so the per-block depth decision is the most
+        important design choice after inter prediction.
+  \item \emph{Codebook size.} $K=16$ is better at low rates and $K=256$ at
+        high rates. $K=256$ pays for a 320\,KB model and $4\times$ the search
+        cost, so overall it is $+19$--$30\%$. $K=16$ and $K=64$ are about
+        equal in BD-rate, but $K=64$ reaches $1$--$2.5\dB$ higher quality.
+  \item \emph{Block size.} For intra luma RVQ with $K=64$, $4\times4$ blocks
+        cost $+42\%$ (foreman) and $+21\%$ (football) against $8\times8$ over
+        the shared range (Fig.~\ref{fig:block}). They only reach higher
+        quality because every stage spends $4\times$ the bits per pixel.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Ablations on test: BD-rate against the proposed codec (GOP 30, $K=64$, up to 8 stages, RD depth).}
+\label{tab:abl}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Variant & foreman & football \\
+\midrule
+GOP 10                      & $+12.0\%$  & $+2.5\%$ \\
+GOP 300 (one I-frame)       & $-4.4\%$   & $-0.6\%$ \\
+Intra only (GOP 1)          & $+167.1\%$ & $+56.3\%$ \\
+At most 1 stage             & $+11.9\%$  & $+16.7\%$ \\
+At most 2 stages            & $+6.6\%$   & $+8.4\%$ \\
+At most 4 stages            & $+5.7\%$   & $+7.3\%$ \\
+Fixed depth (all 8 stages)  & $+223.9\%$ & $+127.3\%$ \\
+$K=16$                      & $+0.6\%$   & $-0.7\%$ \\
+$K=256$                     & $+29.5\%$  & $+18.8\%$ \\
+$4\times4$ blocks (intra luma)$^\dagger$ & $+41.9\%$ & $+20.6\%$ \\
+\bottomrule
+\multicolumn{3}{l}{\scriptsize $^\dagger$Measured against $8\times8$ intra luma RVQ (mid-term codec).}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{final_ablations.png}
+  \caption{Ablations of the final codec on test: prediction structure, maximum RVQ depth, and codebook size.}
+  \label{fig:abl}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{ablation_block.png}
+  \caption{Block size ablation: intra luma RVQ ($K=64$, $L=1\dots6$) with $4\times4$ vs.\ $8\times8$ blocks.}
+  \label{fig:block}
+\end{figure}
+
+\subsection{Robustness to Packet Loss}
+\label{sec:loss}
+Figs.~\ref{fig:conceal}--\ref{fig:gop} and Table~\ref{tab:loss} show PSNR-Y
+under loss at $\lambda=100$. Layer 0 carries 58--63\% of the bytes at this
+rate, so most losses remove whole groups rather than only refinement stages.
+
+\textit{Concealment.} Kalman tracking is the best method in every setting.
+At 5\% Bernoulli loss it gains $1.4\dB$ (foreman) and $0.8\dB$ (football)
+over copy, and the gains are similar under bursty loss. Spatial recovery
+helps on foreman but not on football. A group can be up to 12 rows tall, so
+the nearest received neighbours are often far from the lost block, and
+football's motion is not smooth across such distances. The block's own motion
+history is the better predictor, which is why hybrid falls between spatial
+and Kalman.
+
+\textit{Parity.} With independent losses, a 24\% parity overhead keeps PSNR
+within about $0.1\dB$ of loss-free at 1\% loss and recovers $2.4$--$3.6\dB$ at
+5\%. The overhead is higher than the nominal $1/6$ because each parity packet
+is padded to the longest member. Unequal protection (layer 0, $G=3$) is about
+as good as equal protection at low loss and slightly better at 5\%
+($28.74$ vs.\ $28.66\dB$ on foreman, $28.20$ vs.\ $27.57\dB$ on football),
+because it protects the packets whose loss forces concealment. Under bursty
+loss, XOR parity barely helps: a burst usually erases two or more packets of
+the same parity block.
+
+\textit{Prediction structure.} Shorter GOPs limit error propagation. At 5\%
+loss, GOP 10 gives $+1.3\dB$ on both sequences, for $+15\%$ (foreman) and
+$+3\%$ (football) rate. Intra-only coding is the most robust, losing only
+$1.4$--$2.3\dB$ at 5\%, but it needs $2.9\times$ (foreman) and $1.6\times$
+(football) the rate. Spending the extra rate on parity is far more efficient.
+
+\begin{table}[t]
+\centering
+\caption{PSNR-Y (dB) under packet loss at $\lambda=100$, mean of 8 trials. B = Bernoulli, GE = Gilbert--Elliott.}
+\label{tab:loss}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{foreman} & \multicolumn{2}{c}{football} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Setting & Ch. & 1\% & 5\% & 1\% & 5\% \\
+\midrule
+No loss & -- & 30.34 & 30.34 & 30.27 & 30.27 \\
+Copy concealment    & B  & 28.61 & 25.42 & 28.40 & 24.76 \\
+Spatial MV          & B  & 29.14 & 26.18 & 28.36 & 24.60 \\
+Kalman MV           & B  & 29.31 & 26.80 & 28.76 & 25.56 \\
+Hybrid              & B  & 29.15 & 26.25 & 28.37 & 24.62 \\
+Hybrid + equal parity & B & 30.21 & 28.66 & 30.24 & 27.57 \\
+Hybrid + UEP        & B  & 30.06 & 28.74 & 29.98 & 28.20 \\
+GOP 10, hybrid      & B  & 29.66 & 27.54 & 28.89 & 25.90 \\
+Intra only, hybrid  & B  & 29.02 & 27.97 & 28.69 & 27.07 \\
+\midrule
+Copy concealment    & GE & 29.70 & 25.54 & 28.41 & 25.37 \\
+Kalman MV           & GE & 29.81 & 27.00 & 28.75 & 26.13 \\
+Hybrid + equal parity & GE & 29.61 & 26.98 & 28.27 & 25.76 \\
+Hybrid + UEP        & GE & 29.13 & 26.81 & 29.21 & 25.41 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{final_loss_conceal.png}
+  \caption{Concealment methods under Bernoulli and Gilbert--Elliott loss (no parity). Shading: $\pm$1 std over 8 trials.}
+  \label{fig:conceal}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{final_loss_fec.png}
+  \caption{Parity protection at about 24\% overhead: equal vs.\ unequal (layer 0 only).}
+  \label{fig:fec}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{final_loss_gop.png}
+  \caption{GOP length under Bernoulli loss (hybrid concealment, no parity). The rates differ (Table~\ref{tab:loss}).}
+  \label{fig:gop}
+\end{figure}
+
+\subsection{Complexity}
+Single-threaded, the encoder runs at 15--22 frames/s, excluding the motion
+search, which takes about $590$\,ms per frame for the $\pm15$ full search.
+The decoder, including packet parsing, runs at 7--13 frames/s. Both are
+written in Python/NumPy. The decoder is slower than the encoder because
+Huffman parsing of the modes is a sequential Python loop. MJPEG (libjpeg in C)
+runs at 280--550 frames/s. RVQ decoding itself is cheap: at most
+$8\cdot64+4\cdot32$ additions per block.
+
+\section{Discussion}
+\textit{What worked.} The per-block RD choice of the number of RVQ stages is
+what makes RVQ practical for video. Static and well-predicted blocks cost a
+fraction of a bit, and detailed blocks get up to 8 stages. Without this choice
+the same codebooks need 2--3$\times$ the rate. Together with closed-loop
+motion compensation, it turns an intra codec that loses to MJPEG into one
+that saves 43\% on foreman. The embedded structure also simplifies
+transmission: layers map directly to packets, and a lost refinement packet
+degrades only one group.
+
+\textit{What did not.} First, quality saturates: even with 8 stages of
+$K=64$, intra blocks stop near $30\dB$ and P-frames near $33$--$35\dB$.
+Greedy stage-wise RVQ shrinks the residual more slowly with each stage, and
+quantizing in the pixel domain cannot discard invisible high-frequency detail
+the way JPEG's DCT quantization does. This is why MJPEG overtakes us at high
+rates on football, where 22\% of P-frame blocks still fall back to intra.
+Second, spatial motion-vector recovery was weaker than expected because our
+loss unit, a group of up to 12 rows, is large. Third, XOR parity does not
+survive bursts.
+
+\textit{Limitations.} The training set has only three low-motion sequences.
+The motion search is integer-pel and the parity code is simple. Network
+headers (IP/UDP/RTP, 40 bytes per packet) are not counted. We could not
+compare with H.264 because no encoder was available in our environment.
+
+\textit{Future work.} Directions for future work:
+\begin{itemize}
+  \item a DCT or KLT transform before RVQ, with perceptual weighting;
+  \item jointly optimised RVQ codebooks, instead of greedy stage-wise
+        training;
+  \item arithmetic coding with context;
+  \item smaller loss units (one or two rows per packet) to help spatial
+        concealment;
+  \item interleaved parity or Reed--Solomon codes against burst loss.
+\end{itemize}
+
+\section{Conclusion}
+We built and evaluated a complete RVQ video codec with inter prediction,
+RD-optimized stage depth, layered packets, parity and concealment. It
+outperforms the single-stage VQ baseline by 29--54\% and Motion-JPEG by 43\%
+on foreman, and it degrades gracefully under 0--5\% packet loss. Kalman
+motion tracking and parity on the base layer gave the best robustness for
+their cost.
+
+\begin{thebibliography}{9}
+\bibitem{gersho1992}
+A.~Gersho and R.~M. Gray, \emph{Vector Quantization and Signal Compression}.
+Boston, MA: Kluwer, 1992.
+
+\bibitem{juang1982}
+B.-H. Juang and A.~H. Gray, ``Multiple stage vector quantization for speech
+coding,'' in \emph{Proc. IEEE ICASSP}, 1982, pp. 597--600.
+
+\bibitem{huffman1952}
+D.~A. Huffman, ``A method for the construction of minimum-redundancy codes,''
+\emph{Proc. IRE}, vol.~40, no.~9, pp. 1098--1101, 1952.
+
+\bibitem{wang2004}
+Z.~Wang, A.~C. Bovik, H.~R. Sheikh, and E.~P. Simoncelli, ``Image quality
+assessment: From error visibility to structural similarity,'' \emph{IEEE
+Trans. Image Process.}, vol.~13, no.~4, pp. 600--612, 2004.
+
+\bibitem{bjontegaard2001}
+G.~Bj{\o}ntegaard, ``Calculation of average {PSNR} differences between
+{RD}-curves,'' ITU-T SG16/Q6 (VCEG), Doc. VCEG-M33, 2001.
+
+\bibitem{sullivan1998}
+G.~J. Sullivan and T.~Wiegand, ``Rate-distortion optimization for video
+compression,'' \emph{IEEE Signal Process. Mag.}, vol.~15, no.~6, pp. 74--90, 1998.
+
+\bibitem{gilbert1960}
+E.~N. Gilbert, ``Capacity of a burst-noise channel,'' \emph{Bell Syst. Tech.
+J.}, vol.~39, no.~5, pp. 1253--1265, 1960.
+
+\bibitem{wang1998}
+Y.~Wang and Q.-F. Zhu, ``Error control and concealment for video
+communication: A review,'' \emph{Proc. IEEE}, vol.~86, no.~5, pp. 974--997, 1998.
+\end{thebibliography}
+
+\end{document}

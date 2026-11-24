@@ -1,14 +1,3 @@
-"""Container format for Huffman-coded RVQ indices.
-
-Layout (little-endian):
-    header : magic b"RVQV" | version u8 | block u8 | width u16 | height u16
-             | n_frames u16 | n_stages u8 | K u16 per stage | table CRC32 u32
-    body   : for each frame, for each stage:  n_bytes u16 | Huffman payload
-
-Every (frame, stage) segment is byte-aligned and self-delimiting, so a
-packetizer can map segments to packets directly. The table CRC catches
-decoding with Huffman tables that differ from the encoder's.
-"""
 from __future__ import annotations
 
 import struct
@@ -29,7 +18,6 @@ def tables_crc(tables: list[HuffmanTable]) -> int:
 
 
 def encode_segments(indices: np.ndarray, tables, blocks_per_frame: int) -> list[list[bytes]]:
-    """indices (L, T * bpf) -> segments[frame][stage] of Huffman-coded bytes."""
     n_stages, n = indices.shape
     n_frames = n // blocks_per_frame
     per_frame = indices.reshape(n_stages, n_frames, blocks_per_frame)
@@ -87,7 +75,6 @@ def unpack(buf: bytes, tables) -> tuple[np.ndarray, dict]:
 
 
 def write_stream(path, indices, tables, height: int, width: int, block: int = 8) -> int:
-    """Write the stream and return its size in bytes (as stored on disk)."""
     path = Path(path)
     path.write_bytes(pack(indices, tables, height, width, block))
     return path.stat().st_size

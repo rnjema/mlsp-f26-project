@@ -1,0 +1,203 @@
+22:08:22 skip akiyo_cif.y4m (exists)
+22:08:22 skip news_cif.y4m (exists)
+22:08:22 skip mother_daughter_cif.y4m (exists)
+22:08:22 skip hall_monitor_cif.y4m (exists)
+22:08:22 skip foreman_cif.y4m (exists)
+22:08:22 skip football_cif.y4m (exists)
+22:08:22 === final-train ===
+22:08:22 akiyo            train 300 frames  29.97 fps
+22:08:22 news             train 300 frames  29.97 fps
+22:08:22 mother_daughter  train 300 frames  29.97 fps
+22:08:23 akiyo            train 300 frames  29.97 fps
+22:10:37 news             train 300 frames  29.97 fps
+22:12:56 mother_daughter  train 300 frames  29.97 fps
+22:14:57 final-codec training vectors: intra 712800, chroma 712800, inter residual 117644
+22:14:57 training luma_intra: K=64, 8 stages, dim 64
+22:15:11   stage 1/8 K=64: residual MSE 172.02 (13.8s)
+22:15:26   stage 2/8 K=64: residual MSE 100.26 (15.0s)
+22:15:43   stage 3/8 K=64: residual MSE 69.64 (16.9s)
+22:15:58   stage 4/8 K=64: residual MSE 52.18 (15.2s)
+22:16:13   stage 5/8 K=64: residual MSE 40.75 (15.1s)
+22:16:29   stage 6/8 K=64: residual MSE 32.90 (15.5s)
+22:16:43   stage 7/8 K=64: residual MSE 27.26 (14.1s)
+22:16:57   stage 8/8 K=64: residual MSE 22.86 (14.6s)
+22:16:57 training chroma_intra: K=64, 4 stages, dim 32
+22:17:10   stage 1/4 K=64: residual MSE 12.38 (12.6s)
+22:17:21   stage 2/4 K=64: residual MSE 5.04 (11.4s)
+22:17:31   stage 3/4 K=64: residual MSE 3.02 (9.2s)
+22:17:36   stage 4/4 K=64: residual MSE 2.08 (5.2s)
+22:17:36 training luma_inter: K=64, 8 stages, dim 64
+22:17:38   stage 1/8 K=64: residual MSE 23.58 (2.2s)
+22:17:40   stage 2/8 K=64: residual MSE 19.19 (2.1s)
+22:17:42   stage 3/8 K=64: residual MSE 16.15 (2.2s)
+22:17:45   stage 4/8 K=64: residual MSE 13.79 (2.2s)
+22:17:47   stage 5/8 K=64: residual MSE 11.99 (2.0s)
+22:17:49   stage 6/8 K=64: residual MSE 10.49 (2.2s)
+22:17:51   stage 7/8 K=64: residual MSE 9.24 (2.3s)
+22:17:53   stage 8/8 K=64: residual MSE 8.21 (2.3s)
+22:17:53 training chroma_inter: K=64, 4 stages, dim 32
+22:17:55   stage 1/4 K=64: residual MSE 1.53 (1.3s)
+22:17:56   stage 2/4 K=64: residual MSE 1.12 (1.6s)
+22:17:58   stage 3/4 K=64: residual MSE 0.87 (1.4s)
+22:17:59   stage 4/4 K=64: residual MSE 0.69 (1.3s)
+22:17:59 trained final model K=64 in 577s (codebooks 80.1 KB as int8)
+22:17:59 akiyo            train 300 frames  29.97 fps
+22:17:59 news             train 300 frames  29.97 fps
+22:17:59 mother_daughter  train 300 frames  29.97 fps
+22:18:01 final-codec training vectors: intra 712800, chroma 712800, inter residual 117644
+22:18:01 training luma_intra: K=16, 8 stages, dim 64
+22:18:11   stage 1/8 K=16: residual MSE 274.99 (9.3s)
+22:18:22   stage 2/8 K=16: residual MSE 170.95 (11.1s)
+22:18:32   stage 3/8 K=16: residual MSE 130.75 (10.6s)
+22:18:45   stage 4/8 K=16: residual MSE 105.20 (12.7s)
+22:18:53   stage 5/8 K=16: residual MSE 87.51 (8.2s)
+22:19:02   stage 6/8 K=16: residual MSE 74.66 (8.6s)
+22:19:19   stage 7/8 K=16: residual MSE 64.59 (16.8s)
+22:19:33   stage 8/8 K=16: residual MSE 57.03 (14.7s)
+22:19:33 training chroma_intra: K=16, 4 stages, dim 32
+22:19:44   stage 1/4 K=16: residual MSE 20.14 (10.3s)
+22:19:54   stage 2/4 K=16: residual MSE 10.17 (10.2s)
+22:20:07   stage 3/4 K=16: residual MSE 6.48 (12.9s)
+22:20:18   stage 4/4 K=16: residual MSE 4.71 (11.2s)
+22:20:18 training luma_inter: K=16, 8 stages, dim 64
+22:20:21   stage 1/8 K=16: residual MSE 27.00 (3.1s)
+22:20:24   stage 2/8 K=16: residual MSE 23.94 (2.9s)
+22:20:27   stage 3/8 K=16: residual MSE 21.58 (2.9s)
+22:20:30   stage 4/8 K=16: residual MSE 19.65 (2.9s)
+22:20:33   stage 5/8 K=16: residual MSE 17.95 (2.7s)
+22:20:35   stage 6/8 K=16: residual MSE 16.47 (2.8s)
+22:20:38   stage 7/8 K=16: residual MSE 15.15 (2.8s)
+22:20:41   stage 8/8 K=16: residual MSE 14.01 (2.6s)
+22:20:41 training chroma_inter: K=16, 4 stages, dim 32
+22:20:42   stage 1/4 K=16: residual MSE 1.85 (1.6s)
+22:20:44   stage 2/4 K=16: residual MSE 1.50 (1.5s)
+22:20:45   stage 3/4 K=16: residual MSE 1.26 (1.5s)
+22:20:47   stage 4/4 K=16: residual MSE 1.09 (1.5s)
+22:20:47 trained final model K=16 in 168s (codebooks 20.1 KB as int8)
+22:20:47 akiyo            train 300 frames  29.97 fps
+22:20:47 news             train 300 frames  29.97 fps
+22:20:47 mother_daughter  train 300 frames  29.97 fps
+22:20:51 final-codec training vectors: intra 712800, chroma 712800, inter residual 117644
+22:20:51 training luma_intra: K=256, 8 stages, dim 64
+22:21:19   stage 1/8 K=256: residual MSE 108.37 (28.5s)
+22:21:46   stage 2/8 K=256: residual MSE 55.70 (27.0s)
+22:22:14   stage 3/8 K=256: residual MSE 35.42 (28.0s)
+22:22:41   stage 4/8 K=256: residual MSE 25.41 (27.2s)
+22:23:08   stage 5/8 K=256: residual MSE 19.24 (26.1s)
+22:23:32   stage 6/8 K=256: residual MSE 15.27 (24.2s)
+22:23:53   stage 7/8 K=256: residual MSE 12.59 (21.3s)
+22:24:14   stage 8/8 K=256: residual MSE 10.41 (21.4s)
+22:24:14 training chroma_intra: K=256, 4 stages, dim 32
+22:24:35   stage 1/4 K=256: residual MSE 5.86 (20.1s)
+22:24:55   stage 2/4 K=256: residual MSE 2.39 (20.8s)
+22:25:15   stage 3/4 K=256: residual MSE 1.31 (19.9s)
+22:25:29   stage 4/4 K=256: residual MSE 0.86 (13.7s)
+22:25:29 training luma_inter: K=256, 8 stages, dim 64
+22:25:35   stage 1/8 K=256: residual MSE 20.13 (6.4s)
+22:25:41   stage 2/8 K=256: residual MSE 14.91 (6.0s)
+22:25:48   stage 3/8 K=256: residual MSE 11.63 (6.2s)
+22:25:54   stage 4/8 K=256: residual MSE 9.34 (6.2s)
+22:26:00   stage 5/8 K=256: residual MSE 7.68 (5.9s)
+22:26:06   stage 6/8 K=256: residual MSE 6.35 (6.3s)
+22:26:12   stage 7/8 K=256: residual MSE 5.30 (6.1s)
+22:26:18   stage 8/8 K=256: residual MSE 4.45 (6.1s)
+22:26:18 training chroma_inter: K=256, 4 stages, dim 32
+22:26:22   stage 1/4 K=256: residual MSE 1.23 (4.1s)
+22:26:26   stage 2/4 K=256: residual MSE 0.80 (4.0s)
+22:26:30   stage 3/4 K=256: residual MSE 0.57 (4.0s)
+22:26:35   stage 4/4 K=256: residual MSE 0.42 (4.3s)
+22:26:35 trained final model K=256 in 348s (codebooks 320.1 KB as int8)
+22:26:35 akiyo            train  90 frames  29.97 fps
+22:26:35 news             train  90 frames  29.97 fps
+22:26:35 mother_daughter  train  90 frames  29.97 fps
+22:26:35 fitting 90 Huffman table sets (0 cached)
+22:31:11   tables: K=64 main lam=6
+22:31:11   tables: K=64 main lam=12
+22:31:11   tables: K=64 main lam=25
+22:31:11   tables: K=64 main lam=50
+22:31:11   tables: K=64 main lam=100
+22:31:11   tables: K=64 main lam=200
+22:31:11   tables: K=64 main lam=400
+22:31:11   tables: K=64 main lam=800
+22:31:11   tables: K=64 main lam=1600
+22:31:11   tables: K=64 intra-only lam=6
+22:31:11   tables: K=64 intra-only lam=12
+22:31:11   tables: K=64 intra-only lam=25
+22:31:11   tables: K=64 intra-only lam=50
+22:31:11   tables: K=64 intra-only lam=100
+22:31:11   tables: K=64 intra-only lam=200
+22:31:11   tables: K=64 intra-only lam=400
+22:31:11   tables: K=64 intra-only lam=800
+22:31:11   tables: K=64 intra-only lam=1600
+22:31:11   tables: K=64 gop10 lam=6
+22:31:11   tables: K=64 gop10 lam=12
+22:31:11   tables: K=64 gop10 lam=25
+22:31:11   tables: K=64 gop10 lam=50
+22:31:11   tables: K=64 gop10 lam=100
+22:31:11   tables: K=64 gop10 lam=200
+22:31:11   tables: K=64 gop10 lam=400
+22:31:11   tables: K=64 gop10 lam=800
+22:31:11   tables: K=64 gop10 lam=1600
+22:31:11   tables: K=64 gop300 lam=6
+22:31:11   tables: K=64 gop300 lam=12
+22:31:11   tables: K=64 gop300 lam=25
+22:31:11   tables: K=64 gop300 lam=50
+22:31:11   tables: K=64 gop300 lam=100
+22:31:11   tables: K=64 gop300 lam=200
+22:31:11   tables: K=64 gop300 lam=400
+22:31:11   tables: K=64 gop300 lam=800
+22:31:11   tables: K=64 gop300 lam=1600
+22:31:11   tables: K=64 L1 lam=6
+22:31:11   tables: K=64 L1 lam=12
+22:31:11   tables: K=64 L1 lam=25
+22:31:11   tables: K=64 L1 lam=50
+22:31:11   tables: K=64 L1 lam=100
+22:31:11   tables: K=64 L1 lam=200
+22:31:11   tables: K=64 L1 lam=400
+22:31:11   tables: K=64 L1 lam=800
+22:31:11   tables: K=64 L1 lam=1600
+22:31:11   tables: K=64 L2 lam=6
+22:31:11   tables: K=64 L2 lam=12
+22:31:11   tables: K=64 L2 lam=25
+22:31:11   tables: K=64 L2 lam=50
+22:31:11   tables: K=64 L2 lam=100
+22:31:11   tables: K=64 L2 lam=200
+22:31:11   tables: K=64 L2 lam=400
+22:31:11   tables: K=64 L2 lam=800
+22:31:11   tables: K=64 L2 lam=1600
+22:31:11   tables: K=64 L4 lam=6
+22:31:11   tables: K=64 L4 lam=12
+22:31:11   tables: K=64 L4 lam=25
+22:31:11   tables: K=64 L4 lam=50
+22:31:11   tables: K=64 L4 lam=100
+22:31:11   tables: K=64 L4 lam=200
+22:31:11   tables: K=64 L4 lam=400
+22:31:11   tables: K=64 L4 lam=800
+22:31:11   tables: K=64 L4 lam=1600
+22:31:11   tables: K=64 fixed-depth lam=6
+22:31:11   tables: K=64 fixed-depth lam=12
+22:31:11   tables: K=64 fixed-depth lam=25
+22:31:11   tables: K=64 fixed-depth lam=50
+22:31:11   tables: K=64 fixed-depth lam=100
+22:31:11   tables: K=64 fixed-depth lam=200
+22:31:11   tables: K=64 fixed-depth lam=400
+22:31:11   tables: K=64 fixed-depth lam=800
+22:31:11   tables: K=64 fixed-depth lam=1600
+22:31:11   tables: K=16 main lam=6
+22:31:11   tables: K=16 main lam=12
+22:31:11   tables: K=16 main lam=25
+22:31:11   tables: K=16 main lam=50
+22:31:11   tables: K=16 main lam=100
+22:31:11   tables: K=16 main lam=200
+22:31:11   tables: K=16 main lam=400
+22:31:11   tables: K=16 main lam=800
+22:31:11   tables: K=16 main lam=1600
+22:31:11   tables: K=256 main lam=6
+22:31:11   tables: K=256 main lam=12
+22:31:11   tables: K=256 main lam=25
+22:31:11   tables: K=256 main lam=50
+22:31:11   tables: K=256 main lam=100
+22:31:11   tables: K=256 main lam=200
+22:31:11   tables: K=256 main lam=400
+22:31:11   tables: K=256 main lam=800
+22:31:11   tables: K=256 main lam=1600

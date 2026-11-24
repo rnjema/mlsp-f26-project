@@ -1,4 +1,3 @@
-"""Unit tests that need no network: python -m pytest tests -q"""
 import sys
 from pathlib import Path
 
@@ -17,7 +16,6 @@ from vq import RVQCodec, nearest_codeword  # noqa: E402
 rng = np.random.default_rng(0)
 
 
-# --- data -------------------------------------------------------------------
 def write_y4m(path, frames, w=352, h=288):
     with open(path, "wb") as f:
         f.write(f"YUV4MPEG2 W{w} H{h} F30000:1001 Ip A1:1 C420jpeg\n".encode())
@@ -44,7 +42,6 @@ def test_y4m_rejects_wrong_size(tmp_path):
         read_y4m(tmp_path / "s_cif.y4m")
 
 
-# --- blocks -----------------------------------------------------------------
 def test_block_round_trip_exact():
     frames = rng.integers(0, 256, (4, 288, 352), np.uint8)
     x = frames_to_blocks(frames)
@@ -56,7 +53,6 @@ def test_block_round_trip_exact():
 def test_block_layout():
     frames = rng.integers(0, 256, (2, 288, 352), np.uint8)
     x = frames_to_blocks(frames)
-    # block 45 of frame 1 = block row 1, column 1
     assert np.array_equal(x[1584 + 45].reshape(8, 8) + 128, frames[1, 8:16, 8:16])
 
 
@@ -66,7 +62,6 @@ def test_block_round_trip_real_video():
     assert np.array_equal(blocks_to_frames(frames_to_blocks(y), y.shape), y)
 
 
-# --- VQ / RVQ ---------------------------------------------------------------
 def test_nearest_codeword_matches_brute_force():
     x = rng.normal(0, 30, (3000, 64)).astype(np.float32)
     c = rng.normal(0, 30, (100, 64)).astype(np.float32)
@@ -92,15 +87,14 @@ def test_codec_save_load(tmp_path):
     assert back.n_stages == 2 and all(np.array_equal(a, b) for a, b in zip(codec.codebooks, back.codebooks))
 
 
-# --- Huffman / bitstream ------------------------------------------------------
 def test_huffman_lengths_kraft_and_limit():
-    counts = np.r_[1e9, np.ones(1023)]  # very skewed, would exceed 16 bits unlimited
+    counts = np.r_[1e9, np.ones(1023)]
     n = code_lengths(counts)
     assert n.max() <= 16 and np.sum(2.0 ** -n) <= 1 + 1e-12
     codes = canonical_codes(n)
     strs = {format(int(c), f"0{int(l)}b") for c, l in zip(codes, n)}
     assert len(strs) == len(n)
-    assert not any(a != b and b.startswith(a) for a in strs for b in strs)  # prefix-free
+    assert not any(a != b and b.startswith(a) for a in strs for b in strs)
 
 
 @pytest.mark.parametrize("k", [1, 2, 16, 256, 1024])
@@ -119,10 +113,9 @@ def test_bitstream_round_trip():
     back, info = unpack(buf, tables)
     assert np.array_equal(back, idx) and info["n_frames"] == 5
     with pytest.raises(ValueError):
-        unpack(buf, [HuffmanTable.fit(idx[0][:10], k)] * n_stages)  # wrong tables
+        unpack(buf, [HuffmanTable.fit(idx[0][:10], k)] * n_stages)
 
 
-# --- metrics ----------------------------------------------------------------
 def test_metrics():
     a = rng.integers(0, 256, (2, 64, 64), np.uint8)
     assert psnr_y(a, a) == float("inf") and ssim_y(a, a) == pytest.approx(1.0)
@@ -135,9 +128,9 @@ def test_bd_metrics():
     rate = np.array([0.1, 0.2, 0.4, 0.8])
     psnr = np.array([25.0, 28.0, 31.0, 34.0])
     assert bd_rate(rate, psnr, rate, psnr) == pytest.approx(0, abs=1e-9)
-    assert bd_rate(rate, psnr, 0.9 * rate, psnr) == pytest.approx(-10, abs=1e-6)  # 10% fewer bits
+    assert bd_rate(rate, psnr, 0.9 * rate, psnr) == pytest.approx(-10, abs=1e-6)
     assert bd_quality(rate, psnr, rate, psnr + 0.5) == pytest.approx(0.5, abs=1e-9)
-    assert np.isnan(bd_rate(rate, psnr, rate, psnr + 20))  # no shared quality range
+    assert np.isnan(bd_rate(rate, psnr, rate, psnr + 20))
 
 
 def test_ops_per_block():
@@ -145,4 +138,4 @@ def test_ops_per_block():
     rvq = RVQCodec([np.zeros((256, 64))] * 4)
     assert vq.ops_per_block()["encode"] == 2 * 1024 * 64 + 2 * 1024 + 64
     assert rvq.ops_per_block()["decode"] == 4 * 64
-    assert vq.model_bytes() == rvq.model_bytes()  # equal codebook memory
+    assert vq.model_bytes() == rvq.model_bytes()

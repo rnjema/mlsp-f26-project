@@ -1,7 +1,3 @@
-"""Download and parse the Xiph CIF test sequences (YUV4MPEG2 / .y4m, 4:2:0).
-
-    python data.py            # download missing files and log frame counts
-"""
 from __future__ import annotations
 
 import logging
@@ -35,9 +31,9 @@ def split_of(name: str) -> str:
 @dataclass
 class Video:
     name: str
-    y: np.ndarray    # (T, 288, 352) uint8
-    cb: np.ndarray   # (T, 144, 176) uint8
-    cr: np.ndarray   # (T, 144, 176) uint8
+    y: np.ndarray
+    cb: np.ndarray
+    cr: np.ndarray
     fps: float
 
     @property
@@ -50,7 +46,6 @@ def y4m_path(name: str, data_dir: Path = DATA_DIR) -> Path:
 
 
 def download(names=None, data_dir: Path = DATA_DIR) -> None:
-    """Download each sequence unless the file already exists."""
     data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     for name in names or ALL_SEQUENCES:
@@ -62,11 +57,10 @@ def download(names=None, data_dir: Path = DATA_DIR) -> None:
         log.info("downloading %s", url)
         tmp = path.with_suffix(".part")
         urllib.request.urlretrieve(url, tmp)
-        tmp.replace(path)  # only a complete download gets the final name
+        tmp.replace(path)
 
 
 def read_y4m(path, expect_size=(WIDTH, HEIGHT)) -> Video:
-    """Parse a 4:2:0 y4m file: one header line, then 'FRAME...\\n' + Y + Cb + Cr."""
     path = Path(path)
     raw = path.read_bytes()
     end = raw.index(b"\n")
@@ -75,7 +69,7 @@ def read_y4m(path, expect_size=(WIDTH, HEIGHT)) -> Video:
         raise ValueError(f"{path.name}: not a YUV4MPEG2 file")
     params = {t[:1].decode(): t[1:].decode() for t in tokens[1:]}
     w, h = int(params["W"]), int(params["H"])
-    chroma = params.get("C", "420")  # spec default is 4:2:0
+    chroma = params.get("C", "420")
     if not chroma.startswith("420"):
         raise ValueError(f"{path.name}: chroma {chroma!r} is not 4:2:0")
     if expect_size is not None and (w, h) != tuple(expect_size):
@@ -89,7 +83,7 @@ def read_y4m(path, expect_size=(WIDTH, HEIGHT)) -> Video:
     while pos < len(raw):
         if not raw.startswith(b"FRAME", pos):
             raise ValueError(f"{path.name}: missing FRAME marker at byte {pos}")
-        pos = raw.index(b"\n", pos) + 1  # FRAME may carry parameters
+        pos = raw.index(b"\n", pos) + 1
         if pos + fsz > len(raw):
             raise ValueError(f"{path.name}: truncated frame {len(offsets)}")
         offsets.append(pos)

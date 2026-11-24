@@ -1,22 +1,8 @@
-"""Entry point for all experiments.
-
-    python main.py                 # = all: train -> validate -> test -> report
-    python main.py train           # fit codebooks + Huffman tables on the train split
-    python main.py validate        # sweeps on the validation split, select RVQ K
-    python main.py test            # frozen configurations, evaluated once on the test split
-    python main.py report          # plots + results/summary.md from the CSVs
-    python main.py all --max-frames 10 --repeats 1   # quick smoke run
-
-Protocol (proposal Sec. IV): models are fitted on train sequences only;
-validation selects K; the frozen configurations get one test evaluation.
-Mid-term covers protocol stages (1) identity round trip, (2) VQ K sweep,
-(3) RVQ L and K sweeps, (4) serialized rates. Later stages (inter coding,
-loss, parity) should be added here as new stages.
-"""
 from __future__ import annotations
 
 import argparse
 import csv
+import os
 import json
 import logging
 import time
@@ -35,7 +21,7 @@ from vq import RVQCodec
 
 log = logging.getLogger("main")
 ROOT = Path(__file__).resolve().parent
-STAGES = ["all", "train", "validate", "test", "report"]
+STAGES = ["all", "train", "validate", "test", "ablate-block", "final-train", "final-rd", "final-loss", "report"]
 
 
 def parse_args(argv=None):
@@ -54,42 +40,49 @@ def parse_args(argv=None):
     p.add_argument("--retrain", action="store_true", help="ignore cached models")
     p.add_argument("--keep-streams", action="store_true", help="keep .rvq files in results/streams")
     p.add_argument("--seed", type=int, default=0)
+    g = p.add_argument_group("final codec")
+    g.add_argument("--final-k", type=int, default=64, help="codebook size of the final codec (selected on validation)")
+    g.add_argument("--ablation-ks", nargs="+", type=int, default=[16, 256], help="other K for the K ablation")
+    g.add_argument("--lambdas", nargs="+", type=float, default=[6, 12, 25, 50, 100, 200, 400, 800, 1600],
+                   help="Lagrange multipliers (operating points) of the final codec")
+    g.add_argument("--jpeg-qualities", nargs="+", type=int, default=[5, 10, 20, 35, 50, 70, 85])
+    g.add_argument("--table-frames", type=int, default=90, help="frames per training sequence for Huffman fitting")
+    g.add_argument("--loss-lambda", type=float, default=100, help="operating point for the loss experiments")
+    g.add_argument("--loss-rates", nargs="+", type=float, default=[0, 0.5, 1, 2, 3, 5], help="packet loss in percent")
+    g.add_argument("--trials", type=int, default=8, help="channel realisations per loss setting")
+    g.add_argument("--workers", type=int, default=max(1, min(12, (os.cpu_count() or 2) - 2)))
     return p.parse_args(argv)
 
 
-# --- models ----------------------------------------------------------------------
 def model_specs(args):
-    """(name, K, L) of every model the experiments need."""
     specs = [(f"vq_k{k}", k, 1) for k in args.vq_ks]
     specs += [(f"rvq_k{k}_l{args.rvq_stages}", k, args.rvq_stages) for k in args.rvq_ks]
     return specs
 
 
 class Models:
-    """Loads cached models from models/ or trains them on the train split."""
-
     def __init__(self, args):
         self.args = args
-        self._x = None
+        self._x = {}
 
-    def training_vectors(self):
-        if self._x is None:
-            xs = [frames_to_blocks(load_sequence(n).y[::self.args.train_stride]) for n in SPLITS["train"]]
-            self._x = np.concatenate(xs)
-            log.info("training vectors: %d x %d", *self._x.shape)
-        return self._x
+    def training_vectors(self, block=8):
+        if block not in self._x:
+            xs = [frames_to_blocks(load_sequence(n).y[::self.args.train_stride], block) for n in SPLITS["train"]]
+            self._x[block] = np.concatenate(xs)
+            log.info("training vectors: %d x %d", *self._x[block].shape)
+        return self._x[block]
 
-    def get(self, name, k, n_stages):
+    def get(self, name, k, n_stages, block=8):
         a = self.args
         codec_path, table_path = a.models_dir / f"{name}.npz", a.models_dir / f"{name}_huffman.npz"
         if codec_path.exists() and table_path.exists() and not a.retrain:
             codec = RVQCodec.load(codec_path)
-            if codec.sizes == [k] * n_stages:
+            if codec.sizes == [k] * n_stages and codec.block == block:
                 return codec, load_tables(table_path)
-        x = self.training_vectors()
-        log.info("training %s (K=%d, L=%d)", name, k, n_stages)
+        x = self.training_vectors(block)
+        log.info("training %s (K=%d, L=%d, %dx%d blocks)", name, k, n_stages, block, block)
         t0 = time.perf_counter()
-        codec = RVQCodec.train(x, k, n_stages, seed=a.seed)
+        codec = RVQCodec.train(x, k, n_stages, seed=a.seed, block=block)
         idx = codec.quantize(x)
         tables = [HuffmanTable.fit(idx[s], k) for s in range(n_stages)]
         for s, t in enumerate(tables):
@@ -109,16 +102,15 @@ def build_configs(models: Models, args, vq_ks, rvq_ks):
         configs.append(dict(method="VQ", K=k, L=1, codec=codec, tables=tables))
     for k in rvq_ks:
         codec, tables = models.get(f"rvq_k{k}_l{args.rvq_stages}", k, args.rvq_stages)
-        for n in range(1, args.rvq_stages + 1):  # stage-wise training: the L-stage model is a prefix
+        for n in range(1, args.rvq_stages + 1):
             configs.append(dict(method="RVQ", K=k, L=n, codec=codec.prefix(n), tables=tables[:n]))
     return configs
 
 
-# --- evaluation --------------------------------------------------------------------
 def evaluate(video, cfg, stream_path: Path, repeats: int) -> dict:
     codec, tables, y = cfg["codec"], cfg["tables"], video.y
     t = {"quantize": [], "huff_enc": [], "huff_dec": [], "reconstruct": []}
-    with threadpool_limits(limits=1):  # single-thread timing, reproducible across machines
+    with threadpool_limits(limits=1):
         for _ in range(max(1, repeats)):
             t0 = time.perf_counter()
             indices = codec.encode(y)
@@ -132,7 +124,6 @@ def evaluate(video, cfg, stream_path: Path, repeats: int) -> dict:
             for key, dt in zip(t, (t1 - t0, t2 - t1, t3 - t2, t4 - t3)):
                 t[key].append(dt)
 
-    # The real file: write, read back, decode, and check it matches the encoder.
     stream_path.write_bytes(buf)
     n_bytes = stream_path.stat().st_size
     from_file, _ = read_stream(stream_path, tables)
@@ -142,7 +133,7 @@ def evaluate(video, cfg, stream_path: Path, repeats: int) -> dict:
     n_frames, n_pix = y.shape[0], y.size
     med = {k: float(np.median(v)) for k, v in t.items()}
     model_bytes = codec.model_bytes() + sum(tb.table_bytes() for tb in tables)
-    total_bits = 8 * (n_bytes + model_bytes)  # frozen model counted once per sequence
+    total_bits = 8 * (n_bytes + model_bytes)
     ops = codec.ops_per_block()
     return dict(
         sequence=video.name, split=split_of(video.name), method=cfg["method"], K=cfg["K"], L=cfg["L"],
@@ -167,7 +158,6 @@ def run_split(split, configs, args):
     rows = []
     for seq in SPLITS[split]:
         video = load_sequence(seq, max_frames=args.max_frames)
-        # protocol stage (1): identity round trip through blocking
         if not np.array_equal(blocks_to_frames(frames_to_blocks(video.y), video.y.shape), video.y):
             raise RuntimeError(f"{seq}: block round trip is not exact")
         log.info("%s: identity round trip exact (raw luma 8 bpp)", seq)
@@ -183,7 +173,6 @@ def run_split(split, configs, args):
     return rows
 
 
-# --- CSV ---------------------------------------------------------------------------
 def write_rows(path, rows):
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -197,8 +186,10 @@ def read_rows(path):
         rows = list(csv.DictReader(f))
     for r in rows:
         for k, v in r.items():
-            if k not in ("sequence", "split", "method"):
+            try:
                 r[k] = int(v) if v.lstrip("-").isdigit() else float(v)
+            except ValueError:
+                pass
     return rows
 
 
@@ -208,7 +199,6 @@ def curve(rows, seq, method, k=None, rate="bpp", quality="psnr_y"):
     return np.array([r[rate] for r in pts]), np.array([r[quality] for r in pts])
 
 
-# --- stages ------------------------------------------------------------------------
 def stage_train(args, models):
     for name, k, n in model_specs(args):
         models.get(name, k, n)
@@ -219,8 +209,6 @@ def stage_validate(args, models):
     rows = run_split("val", configs, args)
     write_rows(args.out_dir / "validation.csv", rows)
 
-    # Select RVQ K: BD-rate (PSNR-Y, rate incl. model) vs the reference K on the
-    # shared PSNR range, averaged over validation sequences. Lowest wins.
     bd, ranges = {}, {}
     for k in args.rvq_ks:
         vals = []
@@ -248,6 +236,89 @@ def stage_test(args, models):
     sel = json.loads(sel_path.read_text())
     configs = build_configs(models, args, sel["vq_ks"], [sel["rvq_k"]])
     write_rows(args.out_dir / "test.csv", run_split("test", configs, args))
+
+
+def stage_ablate_block(args, models):
+    sel_path = args.out_dir / "selection.json"
+    k = json.loads(sel_path.read_text())["rvq_k"] if sel_path.exists() else 64
+    configs = []
+    for block in (4, 8):
+        suffix = "" if block == 8 else f"_b{block}"
+        codec, tables = models.get(f"rvq_k{k}_l{args.rvq_stages}{suffix}", k, args.rvq_stages, block)
+        for n in range(1, args.rvq_stages + 1):
+            configs.append(dict(method=f"RVQ {block}x{block}", K=k, L=n, codec=codec.prefix(n), tables=tables[:n]))
+    write_rows(args.out_dir / "ablation_block.csv", run_split("test", configs, args))
+
+
+def _final_tasks(args, seqs, variants, ks, lambdas):
+    return [dict(seq=s, codec="RVQ", k=k, variant=v, lam=lam, max_frames=args.max_frames)
+            for s in seqs for k in ks for v in variants for lam in lambdas]
+
+
+def stage_final_train(args, models=None):
+    import experiments as E
+    for k in [args.final_k] + args.ablation_ks:
+        E.get_model(k, retrain=args.retrain, seed=args.seed)
+    tasks = [dict(k=args.final_k, variant=v, lam=lam, table_frames=args.table_frames)
+             for v in E.VARIANTS for lam in args.lambdas]
+    tasks += [dict(k=k, variant="main", lam=lam, table_frames=args.table_frames)
+              for k in args.ablation_ks for lam in args.lambdas]
+    for n in SPLITS["train"]:
+        E.motion_cached(load_sequence(n, max_frames=args.table_frames), E.config_for(args.final_k, "main"))
+    todo = [t for t in tasks if args.retrain or not E.tables_path(E.config_for(t["k"], t["variant"]), t["lam"]).exists()]
+    log.info("fitting %d Huffman table sets (%d cached)", len(todo), len(tasks) - len(todo))
+    for msg in E.run_pool(E.tables_task, todo, args.workers):
+        log.info("  tables: %s", msg)
+
+
+def stage_final_rd(args, models=None):
+    import experiments as E
+    seqs = SPLITS["val"] + SPLITS["test"]
+    for s in seqs:
+        E.motion_cached(load_sequence(s, max_frames=args.max_frames), E.config_for(args.final_k, "main"))
+    tasks = _final_tasks(args, seqs, ["main"], [args.final_k], args.lambdas)
+    tasks += _final_tasks(args, SPLITS["test"], [v for v in E.VARIANTS if v != "main"], [args.final_k], args.lambdas)
+    tasks += _final_tasks(args, SPLITS["test"], ["main"], args.ablation_ks, args.lambdas)
+    tasks += [dict(seq=s, codec="MJPEG", q=q, max_frames=args.max_frames) for s in seqs for q in args.jpeg_qualities]
+    log.info("final-rd: %d encodes on %d workers", len(tasks), args.workers)
+    t0 = time.perf_counter()
+    rows = E.run_pool(E.rd_task, tasks, args.workers)
+    for r in rows:
+        if r["codec"] != "MJPEG" and r["variant"] == "main" and r["K"] == args.final_k:
+            log.info("%-13s lam=%-5g %.4f bpp  %5.0f kbps  PSNR-Y %.2f  YUV %.2f  SSIM %.4f  skip %.0f%%",
+                     r["sequence"], r["lam"], r["bpp"], r["kbps"], r["psnr_y"], r["psnr_yuv"], r["ssim_y"],
+                     100 * r["skip_frac"])
+    keys = _all_keys(rows)
+    write_rows(args.out_dir / "final_rd.csv", [{k: r.get(k, "") for k in keys} for r in rows])
+    from motion import estimate_motion
+    cfg, me_ms = E.config_for(args.final_k, "main"), {}
+    with threadpool_limits(limits=1):
+        for s in seqs:
+            v = load_sequence(s, max_frames=11)
+            t1 = time.perf_counter()
+            for t in range(1, v.n_frames):
+                estimate_motion(v.y[t], v.y[t - 1], 8, cfg.radius, cfg.me_lambda)
+            me_ms[s] = 1000 * (time.perf_counter() - t1) / (v.n_frames - 1)
+    (args.out_dir / "final_me_timing.json").write_text(json.dumps(
+        {"radius": cfg.radius, "ms_per_frame": me_ms}, indent=2))
+    log.info("final-rd done in %.0fs", time.perf_counter() - t0)
+
+
+def stage_final_loss(args, models=None):
+    import experiments as E
+    for s in SPLITS["test"]:
+        E.motion_cached(load_sequence(s, max_frames=args.max_frames), E.config_for(args.final_k, "main"))
+    tasks = E.loss_tasks(SPLITS["test"], args.final_k, args.loss_lambda, args.loss_rates, args.trials,
+                         args.max_frames)
+    log.info("final-loss: %d decodes on %d workers", len(tasks), args.workers)
+    t0 = time.perf_counter()
+    rows = E.run_pool(E.loss_task, tasks, args.workers)
+    write_rows(args.out_dir / "final_loss.csv", rows)
+    log.info("final-loss done in %.0fs", time.perf_counter() - t0)
+
+
+def _all_keys(rows):
+    return list(dict.fromkeys(k for r in rows for k in r))
 
 
 def _md_table(rows, cols):
@@ -318,6 +389,18 @@ def stage_report(args, models=None):
     (out / "summary.md").write_text("".join(md), encoding="utf-8")
     log.info("wrote plots and summary.md in %s", out)
 
+    if (out / "final_rd.csv").exists():
+        import report_final
+        opt = lambda name: read_rows(out / name) if (out / name).exists() else []  # noqa: E731
+        report_final.make_all(out, read_rows(out / "final_rd.csv"), opt("test.csv") + opt("validation.csv"),
+                              opt("final_loss.csv"), opt("ablation_block.csv"), SPLITS["test"], SPLITS["val"],
+                              args.loss_lambda)
+        try:
+            report_final.example_frames(out, lam=args.loss_lambda, k=args.final_k)
+        except FileNotFoundError as e:
+            log.warning("skipped example frames: %s", e)
+        log.info("wrote final plots and final_summary.md in %s", out)
+
 
 def main(argv=None):
     args = parse_args(argv)
@@ -326,10 +409,10 @@ def main(argv=None):
     if args.stage != "report":
         download()
     models = Models(args)
-    stages = ["train", "validate", "test", "report"] if args.stage == "all" else [args.stage]
+    stages = STAGES[1:] if args.stage == "all" else [args.stage]
     for stage in stages:
         log.info("=== %s ===", stage)
-        globals()[f"stage_{stage}"](args, models)
+        globals()[f"stage_{stage.replace('-', '_')}"](args, models)
 
 
 if __name__ == "__main__":
