@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# Python bytecode and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Runtime caches (motion fields, partial downloads)
+/cache/
+*.part
+
+# Scratch and local output
+/tmp/
+/output/
+docs/site/
+
+# OS noise
+.DS_Store
