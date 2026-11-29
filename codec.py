@@ -532,41 +532,60 @@ def spatial_mvs(valid: np.ndarray, mv: np.ndarray):
 CONCEALMENT = ("copy", "spatial", "kalman", "hybrid")
 
 
-def decode_sequence(parsed: list[ParsedFrame], received: list[np.ndarray] | None, model: Model, cfg: Config,
-                    conceal: str = "hybrid"):
-    T = len(parsed)
-    ys = np.empty((T, H, W), np.uint8)
-    cbs, crs = np.empty((T, H // 2, W // 2), np.uint8), np.empty((T, H // 2, W // 2), np.uint8)
-    gray = (np.full((H, W), 128, np.uint8), np.full((H // 2, W // 2), 128, np.uint8))
-    pred = Predictor(gray[0], gray[1], gray[1], cfg.radius)
-    tracker = KalmanMV(NB)
-    stage_layer = cfg.layer_of_stage
-    lost_blocks = 0
-    for t, pf in enumerate(parsed):
+class StreamDecoder:
+    """Stateful decoder for one video stream, one frame at a time.
+
+    Holds the reference-frame predictor and the Kalman motion tracker across
+    calls so a live receiver can decode frames as they arrive. `decode_sequence`
+    is a thin loop over this class; both share the exact decode path.
+    """
+
+    def __init__(self, model: Model, cfg: Config, conceal: str = "hybrid"):
+        self.model, self.cfg, self.conceal = model, cfg, conceal
+        gray = (np.full((H, W), 128, np.uint8), np.full((H // 2, W // 2), 128, np.uint8),
+                np.full((H // 2, W // 2), 128, np.uint8))
+        self.pred = Predictor(gray[0], gray[1], gray[2], cfg.radius)
+        self.tracker = KalmanMV(NB)
+        self.stage_layer = cfg.layer_of_stage
+        self.lost_blocks = 0
+
+    def decode_frame(self, pf: ParsedFrame, received_row=None):
+        cfg = self.cfg
         fc = pf.fc
-        ok = pf.has_layer if received is None else (received[t] | ~pf.has_layer)
+        ok = pf.has_layer if received_row is None else (received_row | ~pf.has_layer)
         n_layers_ok = np.where(ok.all(1), cfg.n_layers, np.argmin(ok, axis=1))
-        stages_ok = np.array([int(np.sum(stage_layer < n)) for n in n_layers_ok] + [0])
+        stages_ok = np.array([int(np.sum(self.stage_layer < n)) for n in n_layers_ok] + [0])
         gob = pf.group_of_block
         lost = (gob < 0) | (n_layers_ok[gob] == 0) if len(n_layers_ok) else np.ones(NB, bool)
         avail = stages_ok[np.where(gob < 0, -1, gob)]
         d, c = np.minimum(fc.d, avail), np.minimum(fc.c, avail)
         inter, mv = fc.inter.copy(), fc.mv.copy()
-        kal = tracker.predict()
+        kal = self.tracker.predict()
         if lost.any():
-            lost_blocks += int(lost.sum())
-            if conceal == "copy":
+            self.lost_blocks += int(lost.sum())
+            if self.conceal == "copy":
                 cmv = np.zeros((NB, 2), np.int32)
-            elif conceal == "kalman":
+            elif self.conceal == "kalman":
                 cmv = kal
             else:
                 smv, found = spatial_mvs(~lost & fc.inter, fc.mv)
-                cmv = smv if conceal == "spatial" else np.where(found[:, None], smv, kal)
+                cmv = smv if self.conceal == "spatial" else np.where(found[:, None], smv, kal)
             inter[lost], mv[lost], d[lost], c[lost] = True, cmv[lost], 0, 0
-        ys[t], cbs[t], crs[t] = reconstruct(model, pred, inter, mv, d, c, fc.lidx, fc.cidx)
-        tracker.update(~lost & fc.inter, fc.mv.astype(np.float64))
-        pred = Predictor(ys[t], cbs[t], crs[t], cfg.radius)
-    return ys, cbs, crs, lost_blocks / (T * NB)
+        y, cb, cr = reconstruct(self.model, self.pred, inter, mv, d, c, fc.lidx, fc.cidx)
+        self.tracker.update(~lost & fc.inter, fc.mv.astype(np.float64))
+        self.pred = Predictor(y, cb, cr, cfg.radius)
+        return y, cb, cr, lost
+
+
+def decode_sequence(parsed: list[ParsedFrame], received: list[np.ndarray] | None, model: Model, cfg: Config,
+                    conceal: str = "hybrid"):
+    T = len(parsed)
+    ys = np.empty((T, H, W), np.uint8)
+    cbs, crs = np.empty((T, H // 2, W // 2), np.uint8), np.empty((T, H // 2, W // 2), np.uint8)
+    dec = StreamDecoder(model, cfg, conceal)
+    for t, pf in enumerate(parsed):
+        ys[t], cbs[t], crs[t], _ = dec.decode_frame(pf, None if received is None else received[t])
+    return ys, cbs, crs, dec.lost_blocks / (T * NB)
 
 
 def parse_sequence(packets: list[Packet], n_frames: int, tables: Tables, cfg: Config) -> list[ParsedFrame]:
