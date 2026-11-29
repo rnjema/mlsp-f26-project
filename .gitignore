@@ -10,6 +10,9 @@ __pycache__/
 .venv/
 venv/
 
+# Downloaded datasets (fetch with `python -m vcrvq.data`)
+/data/
+
 # Runtime caches (motion fields, partial downloads)
 /cache/
 *.part
