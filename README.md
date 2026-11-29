@@ -25,7 +25,7 @@ ablations.
 ```bash
 python -m pip install -r requirements.txt
 python data.py            # download the 6 CIF sequences into data/ (~270 MB), log frame counts
-python -m pytest tests -q # unit tests (no network needed)
+python -m pytest tests -q  # unit tests (no network needed)
 ```
 
 | Split | Sequences | Frames |
@@ -47,6 +47,7 @@ python main.py ablate-block     # 4x4 vs 8x8 luma blocks (intra RVQ)
 python main.py final-train      # final codec: 4 codebook sets per K, Huffman tables per lambda
 python main.py final-rd         # final codec RD on val + test, ablations, MJPEG
 python main.py final-loss       # packet loss x concealment x parity on test
+python main.py demo             # live: encode -> lossy UDP wire -> decode side by side
 python main.py report           # all plots + results/summary.md + results/final_summary.md
 python main.py all --max-frames 10 --repeats 1 --trials 1   # quick smoke run
 python main.py --help           # all options
@@ -127,6 +128,32 @@ previous decoded frame with no residual, using one of these vectors:
 
 Concealed frames become references, so errors propagate until the next I frame.
 
+## Live demo (`demo` stage)
+
+The same packets, parity scheme, channels and concealment as the experiments,
+but over a real UDP socket with a live view:
+
+```
+python main.py demo --seq foreman --loss 5 --channel-model gilbert --conceal hybrid
+```
+
+The stage encodes `--demo-frames` of a clip, then a sender thread ships the
+packets as UDP datagrams through `proxy.py` — a seeded userspace loss dropper
+with the same Bernoulli / Gilbert–Elliott models as `network.py` — to a
+receiver that decodes each frame as the next one starts arriving
+(`codec.StreamDecoder`) and renders a 3-up view: original, decoded (lost
+groups tinted red), and the amplified error, with per-frame PSNR and a running
+lost-block count. `--headless out.gif` records the playback instead of opening
+a window; `--fec equal` shows the XOR parity rescuing single losses live;
+`--no-proxy` lets you interpose your own wire (e.g. `tc netem loss gemodel ...`
+or a manually started `proxy.py`). The demo stream uses a short GOP
+(`--gop`, default 10) so each I frame visibly heals the picture after a burst.
+
+Wire format: one packet per datagram, preceded by a 2-byte sequence number;
+parity datagrams (`0xFFFF`) carry the member sequence numbers and the XOR
+payload; a manifest datagram (`0xFFFE`) maps every sequence number to its
+frame; the sender closes with an end datagram (`0xFFFD`).
+
 ## Outputs (`results/`)
 
 | File | Contents |
@@ -170,6 +197,8 @@ Concealed frames become references, so errors propagate until the next I frame.
 | `motion.py` | full-search motion estimation, motion-compensated prediction (Y + half-pel C) |
 | `codec.py` | final codec: training, RD mode decision, packets, parsing, decoding, concealment |
 | `network.py` | XOR parity, Bernoulli / Gilbert–Elliott channels, recovery |
+| `proxy.py` | userspace UDP loss dropper (live demo wire) |
+| `demo.py` | live demo: wire format, sender/receiver, side-by-side viewer |
 | `baselines.py` | Motion-JPEG via Pillow |
 | `experiments.py` | final-stage workers: model/table caching, RD and loss runs |
 | `metrics.py` | PSNR, SSIM, BD-rate, BD-PSNR |
