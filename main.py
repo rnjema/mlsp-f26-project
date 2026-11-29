@@ -18,10 +18,12 @@ from huffman import HuffmanTable, load_tables, save_tables
 from metrics import bd_quality, bd_rate, psnr_y, shared_range, ssim_y
 from plots import plot_rd, plot_throughput
 from vq import RVQCodec
+import codec as C
 
 log = logging.getLogger("main")
 ROOT = Path(__file__).resolve().parent
-STAGES = ["all", "train", "validate", "test", "ablate-block", "final-train", "final-rd", "final-loss", "report"]
+STAGES = ["all", "train", "validate", "test", "ablate-block", "final-train", "final-rd", "final-loss", "demo",
+          "report"]
 
 
 def parse_args(argv=None):
@@ -51,6 +53,22 @@ def parse_args(argv=None):
     g.add_argument("--loss-rates", nargs="+", type=float, default=[0, 0.5, 1, 2, 3, 5], help="packet loss in percent")
     g.add_argument("--trials", type=int, default=8, help="channel realisations per loss setting")
     g.add_argument("--workers", type=int, default=max(1, min(12, (os.cpu_count() or 2) - 2)))
+    g = p.add_argument_group("live demo (demo stage)")
+    g.add_argument("--seq", default="foreman", choices=[n for names in SPLITS.values() for n in names])
+    g.add_argument("--demo-frames", type=int, default=90, help="frames to stream")
+    g.add_argument("--demo-lam", type=float, default=None, help="operating point (default: --loss-lambda)")
+    g.add_argument("--loss", type=float, default=5.0, help="wire loss in percent")
+    g.add_argument("--channel-model", choices=["bernoulli", "gilbert"], default="gilbert")
+    g.add_argument("--conceal", choices=list(C.CONCEALMENT), default="hybrid")
+    g.add_argument("--fec", choices=["none", "equal", "uep"], default="none")
+    g.add_argument("--gop", type=int, default=10,
+                   help="GOP length for the demo stream (short GOP shows error recovery at each I frame)")
+    g.add_argument("--demo-seed", type=int, default=0, help="proxy drop-pattern seed")
+    g.add_argument("--speed", type=float, default=1.0, help="playback speed multiplier")
+    g.add_argument("--headless", type=Path, default=None, help="save the playback as a GIF instead of a window")
+    g.add_argument("--listen", default="127.0.0.1:9000", help="proxy listen host:port (sender side)")
+    g.add_argument("--target", default="127.0.0.1:9001", help="proxy target host:port (decoder side)")
+    g.add_argument("--no-proxy", action="store_true", help="talk to a manually started proxy.py instead")
     return p.parse_args(argv)
 
 
@@ -317,6 +335,14 @@ def stage_final_loss(args, models=None):
     log.info("final-loss done in %.0fs", time.perf_counter() - t0)
 
 
+def stage_demo(args, models=None):
+    import demo
+    demo.run_demo(seq=args.seq, frames=args.demo_frames, lam=args.demo_lam or args.loss_lambda,
+                  loss=args.loss, model=args.channel_model, conceal=args.conceal, fec=args.fec,
+                  seed=args.demo_seed, speed=args.speed, headless=args.headless, gop=args.gop,
+                  listen=args.listen, target=args.target, spawn_proxy=not args.no_proxy)
+
+
 def _all_keys(rows):
     return list(dict.fromkeys(k for r in rows for k in r))
 
@@ -406,7 +432,7 @@ def main(argv=None):
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    if args.stage != "report":
+    if args.stage not in ("report", "demo"):
         download()
     models = Models(args)
     stages = STAGES[1:] if args.stage == "all" else [args.stage]
