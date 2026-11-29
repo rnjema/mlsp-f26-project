@@ -1,105 +1,67 @@
 # AGENTS.md
 
 Guidance for AI agents (and contributors) working in this repository. The full
-contracts live in [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and
-[docs/docs/runbook.md](docs/docs/runbook.md); this file is the fast orientation.
-When guidance here and CONTRIBUTING disagree, CONTRIBUTING wins — fix this file in
-the same commit.
+contracts live in [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md);
+this file is the fast orientation. When guidance here and CONTRIBUTING disagree,
+CONTRIBUTING wins — fix this file in the same commit.
 
 ## What this project is
 
-Fall 2026 CMU 11-755 MLSP Project 2: a **non-neural video codec** built on residual
-vector quantization (RVQ), transmitted as entropy-coded, Reed–Solomon-protected
-packets over an erasure channel. The frozen research question:
-
-> At equal transmitted bitrate, does allocating more error protection to earlier
-> RVQ stages improve reconstruction under independent and burst packet loss?
-
-Work is **baseline-first**: single-stage VQ → intra RVQ → entropy coding →
-predictive inter coding → equal vs. stage-aware (8:4:2:1) unequal error
-protection. Do not skip ahead, and do not pull deferred scope (Wyner-Ziv, LDPC,
-arithmetic coding, Kalman concealment, network emulation, ECVQ) into committed work.
+Fall 2026 CMU 11-755 MLSP Project 2: a **non-neural video codec** that codes CIF
+video (YUV 4:2:0) with stage-wise residual vector quantization (RVQ), entropy
+codes it into MTU-sized layered packets, sends it over a simulated lossy
+network, and decodes with error concealment. The frozen evaluation: rate–distortion
+against VQ/MJPEG baselines and ablations, plus robustness under Bernoulli and
+Gilbert–Elliott packet loss with equal and unequal XOR parity protection.
 
 ## Environment and commands
 
-Two fully supported setups — pick the one the user already has (`.venv/` +
-`uv.lock` indicate uv; a conda env named `mslp_f26_p2_vcrvq` indicates conda):
-
-```powershell
-# uv
-uv venv --python 3.12
-python -m pip install -e ".[dev,preview]"
-
-# conda (Makefile `make requirements` wraps this)
-conda env update --name mslp_f26_p2_vcrvq --file environment.yml --prune
+```bash
+python -m pip install -r requirements.txt   # numpy, scikit-learn, scikit-image, matplotlib, pytest (+ Pillow)
+python -m vcrvq.data                        # download the 6 CIF sequences into data/ (~270 MB)
+python -m pytest tests -q                   # 37 tests, no network needed
+python main.py --help                       # all pipeline stages and options
+python main.py demo --seq foreman --loss 5 --channel-model gilbert --fec equal
 ```
 
-Then:
-
-```powershell
-python -m pytest -q                  # unit + integration acceptance checks
-python -m vcrvq.experiment           # deterministic end-to-end smoke run
-make format && make lint             # black (line length 99) + flake8 + isort
-python -m vcrvq.dataset download     # fetch manifest Y4M files
-python -m vcrvq.dataset audit        # verify SHA-256/dimensions, write previews
-python -m vcrvq.eda                  # exploratory data analysis
-python -m vcrvq.baseline             # block-sample baseline exploration
-python -m vcrvq.baseline sweep       # full-video measured-byte RD sweep (validation by default)
-```
-
-Console scripts from `pyproject.toml`: `vcrvq-data`, `vcrvq-smoke`, `vcrvq-eda`,
-`vcrvq-baseline`. The `preview` extra (OpenCV, mediapy, imageio-ffmpeg) is only
-needed for notebook video playback; the codec core and tests must run without it.
+The project virtualenv is a pip-less `uv` venv (`.venv/`); install with
+`uv pip install -r requirements.txt --python .venv/bin/python`. Pipeline stages
+run with `python main.py <stage>`; trained codebooks cache in `models/`, motion
+fields in `cache/` (git-ignored), and results are written to `results/`.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `vcrvq/` | codec package: `blocks`, `quantization` (VQ/RVQ), `entropy` (canonical Huffman), `stream` (measured-byte container), `transport` (packetize + RS), `channel` (IID/burst loss), `metrics`, `motion`, `io` (Y4M), `features` |
-| `vcrvq/experiment.py` | versioned experiment entry points + deterministic smoke run; writes immutable run dirs under `reports/runs/` |
-| `vcrvq/dataset.py` | manifest-driven Y4M download/audit CLI |
-| `vcrvq/eda.py`, `vcrvq/baseline.py` | EDA and baseline RD evidence entry points |
-| `vcrvq/modeling/` | train/predict stubs for model artifacts |
-| `configs/datasets.yaml` | committed data manifest: URLs, SHA-256, splits — never hand-edit raw data, re-download + re-audit instead |
-| `configs/experiments/` | committed experiment definitions (`smoke`, `baseline_rd`, `uep_main`) |
-| `tests/` | acceptance checks mirroring the runbook's non-negotiable checks |
-| `docs/docs/` | runbook (staged plan P0–R6), methodology, interfaces, proposal summary |
-| `reports/` | `results.csv` append-only registry, immutable `runs/`, `figures/` |
-| `notebooks/` | exploratory only; must run top-to-bottom, never the sole home of pipeline logic |
+| `vcrvq/` | the codec package: `cli` (entry point), `codec` (training, RD mode decision, packets, decode, concealment), `vq`, `blocks`, `huffman`, `bitstream`, `motion`, `network` (parity + channels), `experiments`, `demo` + `proxy` (live lossy-wire demo), `data`, `metrics`, `baselines`, `plots`, `report_final` |
+| `tests/` | pytest suite; mirror every behavior change with a test |
+| `data/` | y4m sequences; splits are fixed in `vcrvq/data.py` |
+| `models/`, `results/` | trained codebooks/tables and all experiment outputs |
+| `report/` | IEEE-format final report and its figures |
+| `archive/midterm/` | proposal-phase modules/tests/lockfile, kept for lineage only — not importable, not collected |
+| `docs/`, `notebooks/`, `references/`, `configs/`, `reports/` | project artifacts from the proposal phase (historical) |
 
 ## Hard rules
 
-1. **Evidence-backed claims.** Every report number resolves to a committed config
-   and an immutable run directory under `reports/runs/`. Never edit runs in place;
-   a corrected run is a new directory plus a `supersedes` note in
-   `reports/results.csv` (append-only — rows are never rewritten).
-2. **Split discipline.** Train/validation/test sequences are fixed in
-   `configs/datasets.yaml`. Codebooks and entropy tables from train only;
-   validation selects configurations; the test split (Foreman, Football) is touched
-   exactly once for the frozen evaluation — never tune on it.
-3. **Data immutability.** `data/raw/` is git-ignored and never hand-edited.
-4. **Definition of done** (from CONTRIBUTING): `pytest -q` passes (run it);
-   `python -m vcrvq.experiment` passes if you touched codec/transport/channel;
-   `make lint` passes if you touched `vcrvq/`; docs updated in the same commit;
-   new pipeline behavior has a test.
-5. **Commits.** Conventional Commits, one line: `<type>(<scope>): <imperative subject, <=72 chars>`.
-   Allowed types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`,
-   `chore`, `revert`. Scopes: `codec`, `io`, `data`, `entropy`, `transport`,
-   `channel`, `metrics`, `motion`, `model`, `experiment`, `reports`, `notebook`,
-   `docs`, `tests`, `build`. Stage files explicitly (`git add <paths>`), never
-   `git add -A`; never mix types in one commit.
-6. **Versions** are annotated SemVer tags (`v<major>.<minor>.<patch>`) on `main`
-   only, at runbook gates: `v0.1.0` proposal, `v0.2.0` midterm, `v1.0.0` final.
-   Tags are immutable.
+1. **Split discipline.** Train/validation/test sequences are fixed in
+   `vcrvq/data.py`. Codebooks and Huffman tables come from the train split
+   only; validation selects configurations; the test split (foreman, football)
+   is touched exactly once for the frozen evaluation.
+2. **Definition of done** (from CONTRIBUTING): `python -m pytest tests -q`
+   passes (run it); if you touched the wire format or demo, a headless
+   `python main.py demo --demo-frames 12 --headless /tmp/demo.gif` runs clean;
+   README/CONTRIBUTING updates land in the same commit as the change.
+3. **Determinism.** Seeded randomness everywhere (channel drops, training,
+   demo proxy); tests assert exact round-trips — preserve these properties.
+4. **Commits.** Conventional Commits, one logical change per commit, staged
+   by explicit path (never `git add -A`). Types: `feat`, `fix`, `docs`,
+   `test`, `refactor`, `perf`, `build`, `chore`, `revert`; scopes follow the
+   module (`codec`, `demo`, `network`, ...).
 
 ## Code conventions
 
-- Python 3.12, numpy-first, type hints, short docstrings. Match the module you edit.
-- `make format` (black, line length 99) then `make lint` (flake8 ignores
-  E731,E266,E501,C901,W503 + isort black profile + black check) before committing.
-- Keep `vcrvq/` importable without the `preview` stack: import OpenCV/mediapy
-  lazily inside functions with a helpful `ImportError`, as `vcrvq.io.read_rgb_frames`
-  does.
-- Determinism matters: seeded randomness, recorded git commit + dirty flag in run
-  metadata. Tests assert exact round-trips (identity MSE 0, infinite PSNR,
-  SSIM 1) and rejection of malformed inputs — preserve these properties.
+- Python 3.12+, numpy-first; match the style of the module you edit.
+- Keep dependencies to `requirements.txt`; no new packages without updating it
+  and the README.
+- The codec core and tests must run headless; matplotlib only inside viewer
+  code (use the `Agg` backend for `--headless` output).
