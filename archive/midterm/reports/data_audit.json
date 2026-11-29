@@ -1,0 +1,161 @@
+{
+  "manifest": "configs\\datasets.yaml",
+  "sequences": [
+    {
+      "id": "akiyo_cif",
+      "role": "train",
+      "path": "D:\\Projects\\schoolwork\\mslp_f26_p2_vcrvq\\data\\raw\\akiyo_cif.y4m",
+      "url": "https://media.xiph.org/video/derf/y4m/akiyo_cif.y4m",
+      "width": 352,
+      "height": 288,
+      "frames": 300,
+      "fps_numerator": 30000,
+      "fps_denominator": 1001,
+      "chroma": "420",
+      "bit_depth": 8,
+      "sha256": "0f7a1f997930217d601ab324b1428859fdb599dde8d33772a24bfe2803a9b067",
+      "selected_frame_interval": [
+        0,
+        300
+      ],
+      "checks": {
+        "width": true,
+        "height": true,
+        "frames": true,
+        "sha256": true,
+        "chroma": true
+      },
+      "passed": true
+    },
+    {
+      "id": "news_cif",
+      "role": "train",
+      "path": "D:\\Projects\\schoolwork\\mslp_f26_p2_vcrvq\\data\\raw\\news_cif.y4m",
+      "url": "https://media.xiph.org/video/derf/y4m/news_cif.y4m",
+      "width": 352,
+      "height": 288,
+      "frames": 300,
+      "fps_numerator": 30000,
+      "fps_denominator": 1001,
+      "chroma": "420",
+      "bit_depth": 8,
+      "sha256": "ff65a92e5fca985b56f1dad3680da5fd44b3255de0befbcbe3d1402ce3fb8834",
+      "selected_frame_interval": [
+        0,
+        300
+      ],
+      "checks": {
+        "width": true,
+        "height": true,
+        "frames": true,
+        "sha256": true,
+        "chroma": true
+      },
+      "passed": true
+    },
+    {
+      "id": "mother_daughter_cif",
+      "role": "train",
+      "path": "D:\\Projects\\schoolwork\\mslp_f26_p2_vcrvq\\data\\raw\\mother_daughter_cif.y4m",
+      "url": "https://media.xiph.org/video/derf/y4m/mother_daughter_cif.y4m",
+      "width": 352,
+      "height": 288,
+      "frames": 300,
+      "fps_numerator": 30000,
+      "fps_denominator": 1001,
+      "chroma": "420",
+      "bit_depth": 8,
+      "sha256": "fe3c976177a866c613edfa98d32a2380b0f058ec2a6ab4927c28366211e9e9e9",
+      "selected_frame_interval": [
+        0,
+        300
+      ],
+      "checks": {
+        "width": true,
+        "height": true,
+        "frames": true,
+        "sha256": true,
+        "chroma": true
+      },
+      "passed": true
+    },
+    {
+      "id": "hall_monitor_cif",
+      "role": "validation",
+      "path": "D:\\Projects\\schoolwork\\mslp_f26_p2_vcrvq\\data\\raw\\hall_monitor_cif.y4m",
+      "url": "https://media.xiph.org/video/derf/y4m/hall_monitor_cif.y4m",
+      "width": 352,
+      "height": 288,
+      "frames": 300,
+      "fps_numerator": 30000,
+      "fps_denominator": 1001,
+      "chroma": "420",
+      "bit_depth": 8,
+      "sha256": "d0d4d6ebd137378bb5a7448c04d0cb73c20458a91d41d0f00cb090bd84bedd93",
+      "selected_frame_interval": [
+        0,
+        300
+      ],
+      "checks": {
+        "width": true,
+        "height": true,
+        "frames": true,
+        "sha256": true,
+        "chroma": true
+      },
+      "passed": true
+    },
+    {
+      "id": "foreman_cif",
+      "role": "test",
+      "path": "D:\\Projects\\schoolwork\\mslp_f26_p2_vcrvq\\data\\raw\\foreman_cif.y4m",
+      "url": "https://media.xiph.org/video/derf/y4m/foreman_cif.y4m",
+      "width": 352,
+      "height": 288,
+      "frames": 300,
+      "fps_numerator": 30000,
+      "fps_denominator": 1001,
+      "chroma": "420",
+      "bit_depth": 8,
+      "sha256": "b0e3c35eff9fe1da91521a02eb9f0e3ef4bc5aec341ecef1567cd87f1711267b",
+      "selected_frame_interval": [
+        0,
+        300
+      ],
+      "checks": {
+        "width": true,
+        "height": true,
+        "frames": true,
+        "sha256": true,
+        "chroma": true
+      },
+      "passed": true
+    },
+    {
+      "id": "football_cif",
+      "role": "test",
+      "path": "D:\\Projects\\schoolwork\\mslp_f26_p2_vcrvq\\data\\raw\\football_cif.y4m",
+      "url": "https://media.xiph.org/video/derf/y4m/football_cif.y4m",
+      "width": 352,
+      "height": 288,
+      "frames": 260,
+      "fps_numerator": 30,
+      "fps_denominator": 1,
+      "chroma": "420",
+      "bit_depth": 8,
+      "sha256": "941d255821a877a4ed476cbeb8b9a2c0c6f72cfab86927afb5e355eb46a99956",
+      "selected_frame_interval": [
+        0,
+        260
+      ],
+      "checks": {
+        "width": true,
+        "height": true,
+        "frames": true,
+        "sha256": true,
+        "chroma": true
+      },
+      "passed": true
+    }
+  ]
+}

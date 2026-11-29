@@ -1,0 +1,14 @@
+site_name: mslp_f26_p2_vcrvq
+# 
+site_author: Ramsey Ith Njema
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Experiment runbook: runbook.md
+  - Methodology and metrics: methodology.md
+  - Interfaces: interfaces.md
+  - Proposal summary: proposal-summary.md
+markdown_extensions:
+  - tables
+  - fenced_code
+  - attr_list

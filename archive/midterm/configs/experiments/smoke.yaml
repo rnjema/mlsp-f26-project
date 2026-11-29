@@ -1,0 +1,21 @@
+id: smoke-v1
+description: Deterministic synthetic identity, VQ, RVQ, Huffman, packet, and metric check.
+seed: 0
+data:
+  kind: synthetic
+  frames: 8
+  width: 32
+  height: 32
+codec:
+  block_size: 8
+  level_shift: 128
+  stages: 2
+  codebook_size: 4
+  restarts: 3
+  max_iterations: 30
+transport:
+  payload_bytes: 1200
+  parity_fraction: 0.20
+  policies:
+    equal: [1, 1]
+    unequal: [8, 4]
