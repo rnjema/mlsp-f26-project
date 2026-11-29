@@ -6,7 +6,7 @@ import time
 import numpy as np
 from sklearn.cluster import MiniBatchKMeans
 
-from blocks import blocks_per_frame, blocks_to_frames, frames_to_blocks
+from .blocks import blocks_per_frame, blocks_to_frames, frames_to_blocks
 
 log = logging.getLogger(__name__)
 

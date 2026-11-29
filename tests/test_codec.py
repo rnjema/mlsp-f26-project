@@ -6,12 +6,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bitstream import pack, unpack  # noqa: E402
-from blocks import blocks_to_frames, frames_to_blocks  # noqa: E402
-from data import DATA_DIR, read_y4m, y4m_path  # noqa: E402
-from huffman import HuffmanTable, canonical_codes, code_lengths  # noqa: E402
-from metrics import bd_quality, bd_rate, psnr_y, ssim_y  # noqa: E402
-from vq import RVQCodec, nearest_codeword  # noqa: E402
+from vcrvq.bitstream import pack, unpack  # noqa: E402
+from vcrvq.blocks import blocks_to_frames, frames_to_blocks  # noqa: E402
+from vcrvq.data import DATA_DIR, read_y4m, y4m_path  # noqa: E402
+from vcrvq.huffman import HuffmanTable, canonical_codes, code_lengths  # noqa: E402
+from vcrvq.metrics import bd_quality, bd_rate, psnr_y, ssim_y  # noqa: E402
+from vcrvq.vq import RVQCodec, nearest_codeword  # noqa: E402
 
 rng = np.random.default_rng(0)
 

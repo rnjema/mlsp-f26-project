@@ -24,7 +24,7 @@ ablations.
 
 ```bash
 python -m pip install -r requirements.txt
-python data.py            # download the 6 CIF sequences into data/ (~270 MB), log frame counts
+python -m vcrvq.data       # download the 6 CIF sequences into data/ (~270 MB), log frame counts
 python -m pytest tests -q  # unit tests (no network needed)
 ```
 
@@ -186,21 +186,24 @@ frame; the sender closes with an end datagram (`0xFFFD`).
 
 ## Modules
 
+All code lives in the `vcrvq/` package (Cookiecutter-Data-Science style, as on
+`main`); `main.py` at the root is a thin wrapper around `vcrvq/cli.py`.
+
 | File | Role |
 |---|---|
-| `main.py` | entry point: all stages |
-| `data.py` | download, y4m parsing, 4:2:0 / CIF check, splits |
-| `blocks.py` | blocks ↔ vectors (−128 shift), chroma 4×4 [Cb\|Cr] vectors |
-| `vq.py` | nearest-codeword search, k-means + Lloyd, `RVQCodec` (optional int8 codebooks) |
-| `huffman.py` | canonical Huffman (≤16-bit codes, lookup decoder), `pack_codes`, `BitReader` |
-| `bitstream.py` | mid-term container (header + one segment per frame and stage) |
-| `motion.py` | full-search motion estimation, motion-compensated prediction (Y + half-pel C) |
-| `codec.py` | final codec: training, RD mode decision, packets, parsing, decoding, concealment |
-| `network.py` | XOR parity, Bernoulli / Gilbert–Elliott channels, recovery |
-| `proxy.py` | userspace UDP loss dropper (live demo wire) |
-| `demo.py` | live demo: wire format, sender/receiver, side-by-side viewer |
-| `baselines.py` | Motion-JPEG via Pillow |
-| `experiments.py` | final-stage workers: model/table caching, RD and loss runs |
-| `metrics.py` | PSNR, SSIM, BD-rate, BD-PSNR |
-| `plots.py`, `report_final.py` | figures and summaries |
+| `vcrvq/cli.py` | entry point: all stages |
+| `vcrvq/data.py` | download, y4m parsing, 4:2:0 / CIF check, splits |
+| `vcrvq/blocks.py` | blocks ↔ vectors (−128 shift), chroma 4×4 [Cb\|Cr] vectors |
+| `vcrvq/vq.py` | nearest-codeword search, k-means + Lloyd, `RVQCodec` (optional int8 codebooks) |
+| `vcrvq/huffman.py` | canonical Huffman (≤16-bit codes, lookup decoder), `pack_codes`, `BitReader` |
+| `vcrvq/bitstream.py` | mid-term container (header + one segment per frame and stage) |
+| `vcrvq/motion.py` | full-search motion estimation, motion-compensated prediction (Y + half-pel C) |
+| `vcrvq/codec.py` | final codec: training, RD mode decision, packets, parsing, decoding, concealment |
+| `vcrvq/network.py` | XOR parity, Bernoulli / Gilbert–Elliott channels, recovery |
+| `vcrvq/proxy.py` | userspace UDP loss dropper (live demo wire) |
+| `vcrvq/demo.py` | live demo: wire format, sender/receiver, side-by-side viewer |
+| `vcrvq/baselines.py` | Motion-JPEG via Pillow |
+| `vcrvq/experiments.py` | final-stage workers: model/table caching, RD and loss runs |
+| `vcrvq/metrics.py` | PSNR, SSIM, BD-rate, BD-PSNR |
+| `vcrvq/plots.py`, `vcrvq/report_final.py` | figures and summaries |
 | `report/main.tex` | final report (IEEE format), figures in `report/figures/` |

@@ -7,10 +7,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from blocks import chroma_to_blocks, frames_to_blocks
-from huffman import BitReader, HuffmanTable, pack_codes
-from motion import Predictor, estimate_motion
-from vq import RVQCodec, nearest_codeword
+from .blocks import chroma_to_blocks, frames_to_blocks
+from .huffman import BitReader, HuffmanTable, pack_codes
+from .motion import Predictor, estimate_motion
+from .vq import RVQCodec, nearest_codeword
 
 log = logging.getLogger(__name__)
 

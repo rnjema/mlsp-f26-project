@@ -33,11 +33,11 @@ from pathlib import Path
 
 import numpy as np
 
-import codec as C
-import experiments as E
-import network as N
-from data import load_sequence
-from metrics import psnr_y
+from . import codec as C
+from . import experiments as E
+from . import network as N
+from .data import load_sequence
+from .metrics import psnr_y
 
 log = logging.getLogger("demo")
 

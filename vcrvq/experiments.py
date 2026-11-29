@@ -11,13 +11,13 @@ from pathlib import Path
 
 import numpy as np
 
-import codec as C
-from baselines import mjpeg
-from data import SPLITS, load_sequence, split_of
-from metrics import psnr_y, ssim_y
+from . import codec as C
+from .baselines import mjpeg
+from .data import SPLITS, load_sequence, split_of
+from .metrics import psnr_y, ssim_y
 
 log = logging.getLogger("experiments")
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
 CACHE = ROOT / "cache"
 
@@ -184,7 +184,7 @@ def _stream(seq, k, variant, lam, max_frames):
 
 
 def fec_scheme(name: str, packets, cfg: C.Config, cache: dict):
-    import network as N
+    from . import network as N
     if name in cache:
         return cache[name]
     data = sum(p.size for p in packets)
@@ -205,7 +205,7 @@ def fec_scheme(name: str, packets, cfg: C.Config, cache: dict):
 
 
 def loss_task(task: dict) -> dict:
-    import network as N
+    from . import network as N
     video, cfg, model, tables, enc, parsed, slots, fec_cache = _stream(
         task["seq"], task["k"], task["variant"], task["lam"], task.get("max_frames"))
     scheme, tx = fec_scheme(task["fec"], enc.packets, cfg, fec_cache)

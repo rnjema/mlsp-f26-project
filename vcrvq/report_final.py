@@ -10,8 +10,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from metrics import bd_quality, bd_rate  # noqa: E402
-from plots import INK, INK_2, PALETTE, _style  # noqa: E402
+from .metrics import bd_quality, bd_rate  # noqa: E402
+from .plots import INK, INK_2, PALETTE, _style  # noqa: E402
 
 log = logging.getLogger(__name__)
 

@@ -7,11 +7,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import codec as C  # noqa: E402
-import network as N  # noqa: E402
-from data import Video  # noqa: E402
-from huffman import BitReader, HuffmanTable, pack_codes  # noqa: E402
-from motion import Predictor, estimate_motion  # noqa: E402
+from vcrvq import codec as C  # noqa: E402
+from vcrvq import network as N  # noqa: E402
+from vcrvq.data import Video  # noqa: E402
+from vcrvq.huffman import BitReader, HuffmanTable, pack_codes  # noqa: E402
+from vcrvq.motion import Predictor, estimate_motion  # noqa: E402
 
 rng = np.random.default_rng(1)
 

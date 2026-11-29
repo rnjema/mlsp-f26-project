@@ -10,7 +10,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 BASE_URL = "https://media.xiph.org/video/derf/y4m/"
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 WIDTH, HEIGHT = 352, 288
 
 SPLITS = {

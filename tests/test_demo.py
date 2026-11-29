@@ -10,11 +10,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import codec as C  # noqa: E402
-import demo as D  # noqa: E402
-import experiments as E  # noqa: E402
-import proxy as P  # noqa: E402
-from data import Video  # noqa: E402
+from vcrvq import codec as C  # noqa: E402
+from vcrvq import demo as D  # noqa: E402
+from vcrvq import experiments as E  # noqa: E402
+from vcrvq import proxy as P  # noqa: E402
+from vcrvq.data import Video  # noqa: E402
 
 rng = np.random.default_rng(3)
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from huffman import HuffmanTable
+from .huffman import HuffmanTable
 
 MAGIC, VERSION = b"RVQV", 1
 _HEAD = struct.Struct("<4sBBHHHB")
