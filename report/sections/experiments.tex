@@ -1,0 +1,27 @@
+\textit{Data.} The data are CIF sequences from the Xiph collection. The
+training split (akiyo, news, mother\_daughter) is the only data used to fit
+codebooks and Huffman tables. The validation split (hall\_monitor) was used to
+select $K$. The test split (foreman, 300 frames, and football, 260 frames,
+which has high motion) is evaluated once with frozen models.
+
+\textit{Rate.} Bits per pixel are
+$8(B_\text{stream}+B_\text{model})/(N\cdot352\cdot288)$, where the stream
+includes every packet header and covers Y, Cb and Cr, and the model is counted
+once per sequence. The kbit/s values are for the stream only, at 30\,fps.
+
+\textit{Quality.} PSNR-Y is computed from the pooled MSE, and
+PSNR-YUV $=(6\,\text{Y}+\text{U}+\text{V})/8$. SSIM-Y is the mean per-frame
+SSIM~\cite{wang2004}. RD curves are compared with BD-rate and
+BD-PSNR~\cite{bjontegaard2001}.
+
+\textit{Compared coders.} We compare against three coders:
+\begin{itemize}
+  \item the single-stage VQ baseline from the mid-term, which is intra and
+        luma only, so its rate omits chroma and the comparison favours it;
+  \item our codec restricted to intra coding;
+  \item Motion-JPEG: libjpeg through Pillow, YCbCr 4:2:0, optimized Huffman
+        tables, quality 5--85.
+\end{itemize}
+
+\textit{Loss.} The loss experiments use $\lambda=100$ and loss rates of
+0.5--5\%, with 8 channel realisations per setting.

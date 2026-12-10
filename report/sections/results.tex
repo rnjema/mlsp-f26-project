@@ -1,0 +1,251 @@
+\subsection{Rate--Distortion}
+\label{sec:rd}
+Fig.~\ref{fig:rd} and Table~\ref{tab:bd} summarise the test results.
+Table~\ref{tab:ops} lists selected operating points. Inter prediction is what
+makes the codec competitive: on foreman, 74\% of P-frame blocks are skipped at
+$\lambda=100$. The codec reaches $30.3\dB$ at $549\kbps$, while MJPEG needs
+about $1.4$\,Mbit/s for $31\dB$. Against MJPEG the BD-rate is $-43\%$
+($+2.6\dB$). On football the codec beats MJPEG below about $0.5\bpp$ and falls
+behind above it, so over the shared range the two break even ($+0.1\%$). The
+validation sequence (hall\_monitor, mostly static) shows the largest gains:
+$31.6\dB$ at $346\kbps$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{final_rd_psnr.png}
+  \caption{Test rate--distortion (PSNR-Y, model counted, Y+C bits per luma pixel). The dashed mid-term curves are luma-only rates.}
+  \label{fig:rd}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{BD metrics of the proposed codec against each alternative on test (PSNR-Y, rate with the model). Negative BD-rate means the proposed codec needs fewer bits.}
+\label{tab:bd}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{foreman} & \multicolumn{2}{c}{football} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Reference & BD-rate & BD-PSNR & BD-rate & BD-PSNR \\
+\midrule
+VQ baseline (luma only)$^*$ & $-53.8\%$ & $+4.34\dB$ & $-29.1\%$ & $+1.40\dB$ \\
+Ours, intra only            & $-62.6\%$ & $+4.75\dB$ & $-36.0\%$ & $+2.31\dB$ \\
+Motion-JPEG                 & $-43.1\%$ & $+2.56\dB$ & $+0.1\%$  & $-0.27\dB$ \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize $^*$Its rate omits chroma, so the comparison favours the baseline.}
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Operating points of the proposed codec (Y+C, model counted in bpp). Skip = share of P-frame blocks skipped. Stages = mean luma stages per block.}
+\label{tab:ops}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Seq. & $\lambda$ & kbit/s & bpp & PSNR-Y & SSIM-Y & Skip & Stages \\
+\midrule
+\multirow{3}{*}{foreman}  & 6    & 1851 & 0.632 & 33.71 & 0.922 & 24\% & 5.36 \\
+                          & 100  & 549  & 0.204 & 30.34 & 0.809 & 74\% & 1.03 \\
+                          & 1600 & 227  & 0.098 & 24.82 & 0.632 & 85\% & 0.15 \\
+\midrule
+\multirow{3}{*}{football} & 6    & 2715 & 0.919 & 32.57 & 0.927 & 7\%  & 6.89 \\
+                          & 100  & 1052 & 0.373 & 30.27 & 0.816 & 52\% & 2.09 \\
+                          & 1600 & 389  & 0.154 & 24.86 & 0.616 & 61\% & 0.43 \\
+\midrule
+hall\_mon. (val)          & 100  & 346  & 0.137 & 31.64 & 0.874 & 91\% & 0.48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{final_example_frames.png}
+  \caption{Foreman frame 95. From left: original; our codec at $\lambda=100$ (no loss); MJPEG at a similar rate; 5\% packet loss with copy concealment; the same loss pattern with hybrid concealment.}
+  \label{fig:frames}
+\end{figure*}
+
+\subsection{Frame-level quality within a GOP}
+\label{sec:gopdrift}
+Fig.~\ref{fig:gopdrift} plots PSNR-Y frame by frame over one 8-frame GOP of
+the frozen codec (no loss), at $\lambda=12$ and $\lambda=100$, answering the
+temporal-prediction question (RQ2) at frame level. Two effects stand out.
+First, the I-frame is the worst frame of the GOP: prediction residuals are
+far cheaper to code than intra blocks at the same $\lambda$, so the RD
+decision assigns P-frames many more stages and PSNR jumps from I to P1 by
+$1.1$--$2.6\dB$ on foreman and by $2.2$--$3.1\dB$ on football. Second,
+quantization noise does not accumulate from P1 to P7. Closed-loop prediction
+re-quantizes each residual against the \emph{reconstructed} reference every
+frame instead of compounding error, so after the initial jump the curve
+never drifts downward from accumulated error: it is nearly flat on foreman
+at $\lambda=100$ ($\pm0.2\dB$) and still rising at $\lambda=12$, while on
+football it decays only slowly ($-0.8\dB$ from P4 to P7 at $\lambda=12$),
+where motion outruns the
+integer-pel predictor. Distortion within a GOP is set by the I-frame and by
+how predictable the sequence is, which is exactly why shorter GOPs buy
+robustness under loss (Section~\ref{sec:loss}) but little loss-free RD
+(Table~\ref{tab:abl}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{final_gop_drift.png}
+  \caption{Frame-by-frame PSNR-Y across an 8-frame GOP (frozen $K=64$ codec,
+  no packet loss). The I-frame is coded at the same $\lambda$ as P1--P7.}
+  \label{fig:gopdrift}
+\end{figure*}
+
+\subsection{Ablations}
+\label{sec:abl}
+Fig.~\ref{fig:abl} and Table~\ref{tab:abl} report the ablations (BD-rate
+against the proposed codec; positive means more bits).
+\begin{itemize}
+  \item \emph{Prediction.} Intra-only coding costs $+167\%$ and $+56\%$.
+        GOP 10 costs $+12\%$ on foreman. A single I-frame (GOP 300) is
+        slightly better in RD terms ($-4\%$), but it is far worse for
+        robustness (Section~\ref{sec:loss}).
+  \item \emph{Stages.} Capping the luma depth at 1, 2 or 4 stages saturates
+        quality early, at $27$, $29$ and $31\dB$ on foreman. All 8 stages
+        are useful at high rates.
+  \item \emph{RD depth decision.} Forcing every block to use all stages costs
+        $+224\%$ and $+127\%$, so the per-block depth decision is the most
+        important design choice after inter prediction.
+  \item \emph{Codebook size.} $K=16$ is better at low rates and $K=256$ at
+        high rates. $K=256$ pays for a 320\,KB model and $4\times$ the search
+        cost, so overall it is $+19$--$30\%$. $K=16$ and $K=64$ are about
+        equal in BD-rate, but $K=64$ reaches $1$--$2.5\dB$ higher quality.
+  \item \emph{Block size.} For intra luma RVQ with $K=64$, $4\times4$ blocks
+        cost $+42\%$ (foreman) and $+21\%$ (football) against $8\times8$ over
+        the shared range (Fig.~\ref{fig:block}). They only reach higher
+        quality because every stage spends $4\times$ the bits per pixel.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Ablations on test: BD-rate against the proposed codec (GOP 30, $K=64$, up to 8 stages, RD depth).}
+\label{tab:abl}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Variant & foreman & football \\
+\midrule
+GOP 10                      & $+12.0\%$  & $+2.5\%$ \\
+GOP 300 (one I-frame)       & $-4.4\%$   & $-0.6\%$ \\
+Intra only (GOP 1)          & $+167.1\%$ & $+56.3\%$ \\
+At most 1 stage             & $+11.9\%$  & $+16.7\%$ \\
+At most 2 stages            & $+6.6\%$   & $+8.4\%$ \\
+At most 4 stages            & $+5.7\%$   & $+7.3\%$ \\
+Fixed depth (all 8 stages)  & $+223.9\%$ & $+127.3\%$ \\
+$K=16$                      & $+0.6\%$   & $-0.7\%$ \\
+$K=256$                     & $+29.5\%$  & $+18.8\%$ \\
+$4\times4$ blocks (intra luma)$^\dagger$ & $+41.9\%$ & $+20.6\%$ \\
+\bottomrule
+\multicolumn{3}{l}{\scriptsize $^\dagger$Measured against $8\times8$ intra luma RVQ (mid-term codec).}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{final_ablations.png}
+  \caption{Ablations of the final codec on test: prediction structure, maximum RVQ depth, and codebook size.}
+  \label{fig:abl}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{ablation_block.png}
+  \caption{Block size ablation: intra luma RVQ ($K=64$, $L=1\dots6$) with $4\times4$ vs.\ $8\times8$ blocks.}
+  \label{fig:block}
+\end{figure}
+
+\subsection{Robustness to Packet Loss}
+\label{sec:loss}
+Figs.~\ref{fig:conceal}--\ref{fig:gop} and Table~\ref{tab:loss} show PSNR-Y
+under loss at $\lambda=100$. Layer 0 carries 58--63\% of the bytes at this
+rate, so most losses remove whole groups rather than only refinement stages.
+
+\textit{Concealment.} Kalman tracking is the best method in every setting.
+At 5\% Bernoulli loss it gains $1.4\dB$ (foreman) and $0.8\dB$ (football)
+over copy, and the gains are similar under bursty loss. Spatial recovery
+helps on foreman but not on football. A group can be up to 12 rows tall, so
+the nearest received neighbours are often far from the lost block, and
+football's motion is not smooth across such distances. The block's own motion
+history is the better predictor, which is why hybrid falls between spatial
+and Kalman.
+
+\textit{Parity.} With independent losses, a 24\% parity overhead keeps PSNR
+within about $0.1\dB$ of loss-free at 1\% loss and recovers $2.4$--$3.6\dB$ at
+5\%. The overhead is higher than the nominal $1/6$ because each parity packet
+is padded to the longest member. Unequal protection (layer 0, $G=3$) is about
+as good as equal protection at low loss and slightly better at 5\%
+($28.74$ vs.\ $28.66\dB$ on foreman, $28.20$ vs.\ $27.57\dB$ on football),
+because it protects the packets whose loss forces concealment. Under bursty
+loss, XOR parity barely helps: a burst usually erases two or more packets of
+the same parity block.
+
+\textit{Prediction structure.} Shorter GOPs limit error propagation. At 5\%
+loss, GOP 10 gives $+1.3\dB$ on both sequences, for $+15\%$ (foreman) and
+$+3\%$ (football) rate. Intra-only coding is the most robust, losing only
+$1.4$--$2.3\dB$ at 5\%, but it needs $2.9\times$ (foreman) and $1.6\times$
+(football) the rate. Spending the extra rate on parity is far more efficient.
+
+\begin{table}[t]
+\centering
+\caption{PSNR-Y (dB) under packet loss at $\lambda=100$, mean of 8 trials. B = Bernoulli, GE = Gilbert--Elliott.}
+\label{tab:loss}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{foreman} & \multicolumn{2}{c}{football} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Setting & Ch. & 1\% & 5\% & 1\% & 5\% \\
+\midrule
+No loss & -- & 30.34 & 30.34 & 30.27 & 30.27 \\
+Copy concealment    & B  & 28.61 & 25.42 & 28.40 & 24.76 \\
+Spatial MV          & B  & 29.14 & 26.18 & 28.36 & 24.60 \\
+Kalman MV           & B  & 29.31 & 26.80 & 28.76 & 25.56 \\
+Hybrid              & B  & 29.15 & 26.25 & 28.37 & 24.62 \\
+Hybrid + equal parity & B & 30.21 & 28.66 & 30.24 & 27.57 \\
+Hybrid + UEP        & B  & 30.06 & 28.74 & 29.98 & 28.20 \\
+GOP 10, hybrid      & B  & 29.66 & 27.54 & 28.89 & 25.90 \\
+Intra only, hybrid  & B  & 29.02 & 27.97 & 28.69 & 27.07 \\
+\midrule
+Copy concealment    & GE & 29.70 & 25.54 & 28.41 & 25.37 \\
+Kalman MV           & GE & 29.81 & 27.00 & 28.75 & 26.13 \\
+Hybrid + equal parity & GE & 29.61 & 26.98 & 28.27 & 25.76 \\
+Hybrid + UEP        & GE & 29.13 & 26.81 & 29.21 & 25.41 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{final_loss_conceal.png}
+  \caption{Concealment methods under Bernoulli and Gilbert--Elliott loss (no parity). Shading: $\pm$1 std over 8 trials.}
+  \label{fig:conceal}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{final_loss_fec.png}
+  \caption{Parity protection at about 24\% overhead: equal vs.\ unequal (layer 0 only).}
+  \label{fig:fec}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{final_loss_gop.png}
+  \caption{GOP length under Bernoulli loss (hybrid concealment, no parity). The rates differ (Table~\ref{tab:loss}).}
+  \label{fig:gop}
+\end{figure}
+
+\subsection{Complexity}
+Single-threaded, the encoder runs at 15--22 frames/s, excluding the motion
+search, which takes about $590$\,ms per frame for the $\pm15$ full search.
+The decoder, including packet parsing, runs at 7--13 frames/s. Both are
+written in Python/NumPy. The decoder is slower than the encoder because
+Huffman parsing of the modes is a sequential Python loop. MJPEG (libjpeg in C)
+runs at 280--550 frames/s. RVQ decoding itself is cheap: at most
+$8\cdot64+4\cdot32$ additions per block.

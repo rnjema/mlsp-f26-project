@@ -1,0 +1,99 @@
+\subsection{Blocks and Codebooks}
+Frames are $352\times288$ YUV 4:2:0. Each $8\times8$ luma block
+($\mathbf{x}\in\mathbb{R}^{64}$) has co-located $4\times4$ Cb and Cr blocks,
+which are coded jointly as one vector $\mathbf{x}_c\in\mathbb{R}^{32}$. We
+train four RVQ models with $K=64$, which was selected on validation at the
+mid-term:
+\begin{itemize}
+  \item luma intra, 8 stages, trained on $\mathbf{x}-128$;
+  \item chroma intra, 4 stages;
+  \item luma inter, 8 stages, trained on motion-compensated residuals;
+  \item chroma inter, 4 stages.
+\end{itemize}
+Each stage is trained with mini-batch $k$-means plus three Lloyd iterations
+on the residual of the previous stages. The intra models use every second
+frame of the three training sequences (712{,}800 vectors). The inter models
+use residuals from motion search on the original frames, keeping only blocks
+whose residual MSE exceeds 4 (117{,}644 vectors), because skipped blocks never
+use the codebook. Codebooks are stored as int8 with one scale per stage, and
+each stage is rounded before the next one is trained. The whole model is
+80\,KB, plus 7\,KB of Huffman tables.
+
+\subsection{Motion Estimation and Prediction}
+Integer-pel full search over $\pm15$ pixels, the usual range for CIF, uses
+cost $\text{SAD}+\lambda_{mv}\min(\|\mathbf{v}\|_1,\|\mathbf{v}-\bar{\mathbf{v}}\|_1)$.
+Here $\bar{\mathbf{v}}$ is the frame's median vector and $\lambda_{mv}=4$.
+The second term makes camera pans produce uniform vector fields, which are
+cheap to code. Chroma uses $\mathbf{v}/2$ with bilinear half-pel
+interpolation. Motion search runs on the original frames, so it can be cached.
+Prediction uses the reconstructed reference. Frames are I-frames every 30
+frames (GOP 30) and P-frames otherwise; the midpoint specification fixed GOP 8
+for the inter study, and Section~\ref{sec:gopdrift} evaluates that 8-frame
+window at frame level.
+
+\subsection{Rate--Distortion Mode Decision}
+For each block the encoder runs all RVQ stages for both intra and inter. This
+gives the squared error $D_d$ after $d$ stages and the Huffman bits $R_d$ of
+those stages. It then chooses the type $t\in\{\text{intra},\text{inter}\}$,
+the luma depth $d\in\{0,\dots,8\}$ and the chroma depth $c\in\{0,\dots,4\}$
+that minimise~\cite{sullivan1998}
+\begin{equation}
+J = D^{Y}_{t,d} + D^{C}_{t,c} + \lambda\bigl(R^{Y}_{t,d} + R^{C}_{t,c} + R^{\text{mode}}_{t,d,c} + R^{\text{mv}}_t\bigr).
+\end{equation}
+An inter block with $d=c=0$ and a predicted vector is a \emph{skip} block.
+Sweeping $\lambda\in\{6,12,\dots,1600\}$ traces the RD curve. Because the
+rates come from the trained code lengths and the code lengths depend on the
+decisions, the tables for each $\lambda$ are fitted by alternating decisions
+and Huffman fitting on 90-frame training clips (two passes).
+
+\subsection{Entropy Coding and Packets}
+A slice is one row of 44 blocks. Within a slice, the encoder codes:
+\begin{itemize}
+  \item block modes as Huffman symbols, $(t, d, c)$ or a run of 1--44 skip
+        blocks;
+  \item motion vectors as differences from the left neighbour, coded as one
+        joint symbol --- the DPCM option of the raw-versus-DPCM specification
+        in the midpoint report, with its median-of-three predictor simplified
+        to the left neighbour;
+  \item the indices of each stage with their own canonical Huffman table~\cite{huffman1952}, separate for luma
+        and chroma and for intra and inter.
+\end{itemize}
+Vector prediction and skip runs never cross a slice. Consecutive slices form a
+group of at most 12 rows, sized so that every packet fits a 1200-byte MTU.
+Each group sends one packet per layer:
+\begin{itemize}
+  \item layer 0: modes, vectors and stage 1;
+  \item layer 1: stages 2--3;
+  \item layer 2: stages 4--8.
+\end{itemize}
+Every packet has a 5-byte header (frame, layer, first slice, slice count).
+A layer-$l$ packet is decodable once the same group's layer-0 packet arrives.
+If layer 1 or 2 is lost, those blocks keep only their first stages. If layer 0
+is lost, the group is lost and must be concealed. Every stream in this report
+was decoded from its packets and checked bit-exact against the encoder's
+reconstruction.
+
+\subsection{Channel, Parity and Concealment}
+Packets are dropped independently (Bernoulli) or by a Gilbert--Elliott chain~\cite{gilbert1960}.
+In the chain every packet sent in the bad state is lost, and the mean burst
+length is 4 packets. Parity packets carry the XOR of $G$ consecutive packets
+of one layer (length-prefixed and zero-padded), so any single loss in a block
+of $G$ is recovered. We compare two schemes:
+\begin{itemize}
+  \item \emph{equal} protection: $G=6$ on every layer;
+  \item \emph{unequal} protection (UEP): the same overhead spent on layer 0
+        only, which gives $G=3$.
+\end{itemize}
+A lost group is concealed~\cite{wang1998}: it is predicted from the previous decoded frame with no residual,
+using one of four motion vectors:
+\begin{enumerate}
+  \item \emph{copy}: the zero vector;
+  \item \emph{spatial}: the mean vector of the nearest received blocks above
+        and below in the same column;
+  \item \emph{Kalman}: a per-block random-walk Kalman filter tracks each
+        block's decoded vector over time ($q=0.5$, $r=1$) and its prediction
+        is used;
+  \item \emph{hybrid}: spatial when a neighbour exists, otherwise Kalman.
+\end{enumerate}
+Concealed frames are used as references, so errors propagate until the next
+I-frame.

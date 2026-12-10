@@ -1,0 +1,14 @@
+We study non-neural video compression with vector quantization (VQ) and
+multistage residual vector quantization (RVQ), transmitted over a simulated
+lossy packet network. The midpoint report climbed the first four rungs of the
+project's experimental ladder --- identity round trip, single-stage VQ, intra
+RVQ and a measured byte stream --- and froze $K{=}64$, which matches VQ
+$K{=}1024$ within $0.03$\,dB at $7.9\times$ fewer encoder operations. This
+final report climbs the remaining rungs: chroma, closed-loop inter prediction,
+per-block rate--distortion choice of the number of stages, Huffman-coded modes,
+motion vectors and indices in MTU-sized layered packets, XOR parity, and four
+concealment methods. On the held-out test sequences the codec needs 29--54\%
+fewer bits than single-stage VQ (BD-rate, models counted) and saves 43\%
+against Motion-JPEG on foreman, breaking even on football. At 5\% packet loss,
+Kalman motion-vector tracking gains 0.8--1.4\,dB over copy concealment, and
+parity at 24\% overhead recovers 2.4--3.6\,dB under independent losses.
