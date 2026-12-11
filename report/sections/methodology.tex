@@ -1,0 +1,113 @@
+\subsection{Blocks and Codebooks}
+Frames are $352\times288$ YUV 4:2:0. Each $8\times8$ luma block
+($\mathbf{x}\in\mathbb{R}^{64}$) has co-located $4\times4$ Cb and Cr blocks,
+which are coded jointly as one vector $\mathbf{x}_c\in\mathbb{R}^{32}$. We
+train four RVQ models with $K=64$, which was selected on validation at the
+mid-term:
+\begin{itemize}
+  \item luma intra, 8 stages, trained on $\mathbf{x}-128$;
+  \item chroma intra, 4 stages;
+  \item luma inter, 8 stages, trained on motion-compensated residuals;
+  \item chroma inter, 4 stages.
+\end{itemize}
+Each stage is trained with mini-batch $k$-means plus three Lloyd iterations
+on the residual of the previous stages. The intra models use every second
+frame of the three training sequences (712{,}800 vectors). The inter models
+use residuals from motion search on the original frames, keeping only blocks
+whose residual MSE exceeds 4 (117{,}644 vectors), because skipped blocks never
+use the codebook. Codebooks are stored as int8 with one scale per stage, and
+each stage is rounded before the next one is trained. The whole model is
+80\,KB, plus about 5.5\,KB of Huffman tables.
+
+\subsection{Motion Estimation and Prediction}
+We find each block's motion vector by testing every whole-pixel shift within
+$\pm15$ pixels (the usual range for CIF) and keeping the one with the lowest
+cost
+\begin{equation*}
+  \text{SAD}+\lambda_{mv}\min\left(\|\mathbf{v}\|_1,\|\mathbf{v}-\bar{\mathbf{v}}\|_1\right).
+\end{equation*}
+Here SAD is the sum of absolute pixel differences, $\bar{\mathbf{v}}$ is the frame's median vector and $\lambda_{mv}=4$.
+The second term makes camera pans produce uniform vector fields, which are
+cheap to code. Chroma uses $\mathbf{v}/2$ with bilinear half-pel
+interpolation. Motion search runs on the original frames, so it can be cached.
+Prediction uses the reconstructed reference. Every 30th frame is an I-frame, coded on
+its own; the frames in between are P-frames, predicted from the frame before.
+An I-frame and the P-frames that follow it form a \emph{group of pictures}
+(GOP), so this setting is GOP 30. The midpoint specification fixed GOP 8 for
+the inter study, and Section~\ref{sec:gopdrift} looks at quality frame by
+frame across such an 8-frame GOP.
+
+\subsection{Rate--Distortion Mode Decision}
+For each block the encoder runs all RVQ stages for both intra and inter. This
+gives the squared error $D_d$ after $d$ stages and the Huffman bits $R_d$ of
+those stages. It then chooses the type $t\in\{\text{intra},\text{inter}\}$,
+the luma depth $d\in\{0,\dots,8\}$ and the chroma depth $c\in\{0,\dots,4\}$
+that minimise~\cite{sullivan1998}
+\begin{equation}
+J = D^{Y}_{t,d} + D^{C}_{t,c} + \lambda\bigl(R^{Y}_{t,d} + R^{C}_{t,c} + R^{\text{mode}}_{t,d,c} + R^{\text{mv}}_t\bigr).
+\end{equation}
+An inter block with $d=c=0$ and a predicted vector is a \emph{skip} block:
+the decoder just copies the motion-compensated prediction, and almost no bits
+are sent. The weight $\lambda$ sets the trade-off between quality and bits: a
+small $\lambda$ favours quality, a large one favours fewer bits. Sweeping
+$\lambda\in\{6,12,\dots,1600\}$ traces out the codec's RD curve. This
+creates a chicken-and-egg problem: the bit costs come from the Huffman
+tables, but the tables depend on which modes the encoder picks. For each
+$\lambda$ we therefore alternate twice on 90-frame training clips, making
+decisions with the current tables and then refitting the tables to those
+decisions.
+
+\subsection{Entropy Coding and Packets}
+A slice is one row of 44 blocks. Within a slice, the encoder codes:
+\begin{itemize}
+  \item block modes as Huffman symbols, $(t, d, c)$ or a run of 1--44 skip
+        blocks;
+  \item motion vectors as differences from the left neighbour, coded as one
+        joint symbol (the DPCM option of the midpoint specification, with the
+        median-of-three predictor simplified to the left neighbour);
+  \item the indices of each stage with their own canonical Huffman table~\cite{huffman1952}, separate for luma
+        and chroma and for intra and inter.
+\end{itemize}
+Vector prediction and skip runs never cross a slice. Consecutive slices form a
+group of at most 12 rows, sized so that every packet fits a 1200-byte MTU.
+Each group sends one packet per layer:
+\begin{itemize}
+  \item layer 0: modes, vectors and stage 1;
+  \item layer 1: stages 2--3;
+  \item layer 2: stages 4--8.
+\end{itemize}
+Every packet has a 5-byte header (frame, layer, first slice, slice count).
+A layer-$l$ packet is decodable once the same group's layer-0 packet arrives.
+If layer 1 or 2 is lost, those blocks keep only their first stages. If layer 0
+is lost, the group is lost and must be concealed. Every stream in this report
+was decoded from its packets and checked bit-exact against the encoder's
+reconstruction.
+
+\subsection{Channel, Parity and Concealment}
+Packets are dropped either independently (Bernoulli loss) or in bursts, using
+a Gilbert--Elliott chain~\cite{gilbert1960} that switches between a good and
+a bad state.
+In the chain every packet sent in the bad state is lost, and the mean burst
+length is 4 packets. Parity packets carry the XOR of $G$ consecutive packets
+of one layer (length-prefixed and zero-padded), so any single loss in a block
+of $G$ is recovered. We compare two schemes:
+\begin{itemize}
+  \item \emph{equal} protection: $G=6$ on every layer;
+  \item \emph{unequal} protection (UEP): the same overhead spent on layer 0
+        only, which gives $G=3$.
+\end{itemize}
+When a group is lost, the decoder hides the gap (\emph{error
+concealment}~\cite{wang1998}) by copying blocks from the previous decoded
+frame, shifted by a guessed motion vector. We try four ways of guessing that
+vector:
+\begin{enumerate}
+  \item \emph{copy}: the zero vector;
+  \item \emph{spatial}: the mean vector of the nearest received blocks above
+        and below in the same column;
+  \item \emph{Kalman}: a small Kalman filter follows each block's decoded
+        motion vector over time and predicts the next one (random-walk
+        model, $q=0.5$, $r=1$);
+  \item \emph{hybrid}: spatial when a neighbour exists, otherwise Kalman.
+\end{enumerate}
+Concealed frames are used as references, so errors propagate until the next
+I-frame.

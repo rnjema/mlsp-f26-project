@@ -1,0 +1,111 @@
+Vector quantization (VQ) maps a block of pixels to the index of its nearest
+codeword in a learned codebook~\cite{gersho1992}. Single-stage VQ scales badly:
+one more bit per block doubles the codebook, so storage and search cost grow
+exponentially with rate. Residual (multistage) VQ~\cite{juang1982} quantizes in
+$L$ stages. Each stage codes the error left by the stages before it, giving
+$L\log_2K$ bits per block for only $LK$ stored codewords. RVQ is also
+\emph{embedded}: any prefix of the stages decodes to a coarser but valid
+reconstruction.
+
+Our work builds most directly on classical, non-neural VQ coders. Predictive VQ~\cite{hangwoods1985} couples a codebook with inter-block
+prediction, and is the classical ancestor of our inter RVQ. Embedded wavelet
+coders with multistage VQ~\cite{liang1997} showed that stage-wise residual
+indices give progressive image streams. For lossy networks, multiple
+description coding~\cite{goyal2001} asks how a stream should degrade when
+packets are lost. Multiple-description multistage VQ~\cite{yahampath2007} is
+the closest classical analogue of this work. It sends RVQ stages over erasure
+channels with unequal protection. We bring these three ideas together and add
+a per-block choice of how many stages to use, closed-loop motion compensation,
+and an embedded bitstream whose layers map one-to-one onto network packets.
+Each packet fits the maximum transmission unit (MTU), the largest packet a
+network link carries in one piece, and is protected with XOR parity and
+temporal concealment.
+
+RVQ is also at the heart of many recent \emph{learned} codecs. VQ-VAE~\cite{vandenoord2017} and its hierarchical extension
+VQ-VAE-2~\cite{razavi2019} quantize latents residual stage by stage, and the
+neural audio codecs SoundStream~\cite{zeghidour2022} and
+EnCodec~\cite{defossez2023} pair such residual quantizers with learned entropy
+models to reach near-transparent quality at low rates. More recent work keeps
+improving the residual quantizer itself. DAC~\cite{kumar2023dac} adds
+quantizer dropout so that one model serves many bitrates, and variable-bitrate
+RVQ~\cite{chae2025vrvq} lets each audio frame use a different number of
+stages, which is the same idea as our per-block depth choice. QINCo~\cite{huijben2024qinco}
+makes each stage's codebook depend on the stages already chosen, and
+VAR~\cite{tian2024var} uses residual quantization across image scales for
+generation. These systems learn
+their codebooks by gradient descent, at the price of megabyte-scale models and
+large training corpora. We go the other way and keep everything \emph{non-neural}. Our codebooks hold a few kilobytes and come from $k$-means on three
+training sequences. There are no gradients, search is exact, and entropy
+coding uses precomputed Huffman tables. We wanted to find out what such a classical
+RVQ codec needs to be competitive for video. Three things turned out to
+matter most: a per-block choice of the number of stages that balances quality
+against bits (a \emph{rate--distortion}, or RD, choice); closed-loop inter
+prediction, where each frame is predicted from the previous \emph{decoded}
+frame, exactly as the decoder will see it; and an embedded bitstream that
+maps stages directly onto layered packets.
+
+Fig.~\ref{fig:pipeline} shows the full system, which has five parts:
+\begin{enumerate}
+  \item preprocessing to YUV 4:2:0 blocks, now including chroma;
+  \item intra RVQ, which codes a block on its own, and inter RVQ, which codes
+        only the difference from a motion-compensated prediction taken from
+        the previous frame, with a per-block RD choice of the number of
+        stages;
+  \item entropy coding of modes, motion vectors and indices;
+  \item packetization into layers, parity packets, and two packet-loss
+        channels (0--5\%);
+  \item decoding with four concealment methods.
+\end{enumerate}
+
+We planned the project as a series of steps, each a more complete coder
+than the last: a simple round trip with no compression, single-stage VQ,
+intra RVQ, a real measured bitstream, inter prediction, and finally the loss
+experiments. The midpoint report finished the first four steps. It fixed
+$K{=}64$, which matches single-stage VQ with $K{=}1024$ to within
+$0.03$\dB{} on the validation clip, with $7.9\times$ less encoder work and
+$8\times$ less codebook memory. Two things we learned then shaped this
+report. First, the test clips move far more than the training clips: the
+mean absolute change between consecutive frames is $8.3$ and $16.8$ on
+foreman and football, against $0.7$--$1.9$ for the training clips. Second,
+motion vectors are not free: sending them costs as many bits as
+$0.4$--$1.3$ RVQ stages. This report covers the remaining steps: inter
+prediction with chroma (RQ2), the loss experiments (RQ3), and the ablations
+that complete RQ1.
+
+The evaluation keeps the three research questions fixed in the proposal and
+restated in the midpoint report. \emph{RQ1:} does multistage RVQ beat
+single-stage VQ, and how do the stage count $L$ and codebook size $K$ matter?
+\emph{RQ2:} when does inter beat intra coding, and how does
+quantization noise propagate from the I-frame (a frame coded on its own)
+through the P-frames (frames predicted from earlier ones)?
+\emph{RQ3:} how does quality degrade under loss, and does protecting early
+stages more help? Sections~\ref{sec:rd} and~\ref{sec:gopdrift} answer RQ2,
+Section~\ref{sec:loss} answers RQ3, and Section~\ref{sec:abl} completes RQ1.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=0.85cm, inner sep=3pt, fill=gray!8},
+    stage/.style={box, fill=blue!8},
+    net/.style={box, fill=orange!10},
+    arr/.style={-{Stealth[length=4pt]}, thick},
+    node distance=0.3cm and 0.3cm]
+  \node[box] (in) {YUV 4:2:0\\frame};
+  \node[box, right=of in] (me) {Motion\\search};
+  \node[stage, right=of me] (rd) {Intra / inter RVQ\\RD mode + depth};
+  \node[stage, right=of rd] (huf) {Huffman\\(modes, MVs,\\indices)};
+  \node[net, below=0.55cm of huf] (pk) {Packets\\layers 0/1/2};
+  \node[net, left=of pk] (ch) {Parity +\\loss channel};
+  \node[box, left=of ch] (dec) {Decoder +\\concealment};
+  \node[box, left=of dec] (out) {Video};
+  \draw[arr] (in) -- (me); \draw[arr] (me) -- (rd); \draw[arr] (rd) -- (huf); \draw[arr] (huf) -- (pk);
+  \draw[arr] (pk) -- (ch); \draw[arr] (ch) -- (dec); \draw[arr] (dec) -- (out);
+  \draw[arr, dashed] (rd.south) |- ++(0,-0.25) -| node[pos=0.25, below, font=\scriptsize] {reconstruction = reference} (me.south);
+\end{tikzpicture}}
+\caption{The final system. It is the pipeline of the midpoint report with
+every stage now measured. The encoder predicts from its own reconstruction
+(closed loop), so encoder and decoder agree exactly when no packet is lost.}
+\label{fig:pipeline}
+\end{figure}

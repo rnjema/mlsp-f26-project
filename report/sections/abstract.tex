@@ -1,0 +1,14 @@
+We study non-neural video compression with vector quantization (VQ) and
+multistage residual vector quantization (RVQ), sent over a simulated lossy
+packet network. Building on the intra-only RVQ coder of our midpoint report,
+this report completes the system. We add colour, motion-compensated
+prediction between frames, and a per-block choice of how many RVQ stages to
+spend. The coded data is Huffman-compressed into layered packets small enough
+for a network, protected with simple XOR parity, and decoded with four ways
+of hiding lost packets. On the held-out test sequences the codec needs
+29--54\% fewer bits than single-stage VQ at equal quality (measured as
+BD-rate, with the codebook size included in the bit count). It saves 43\%
+against Motion-JPEG on foreman and breaks even on football. At 5\% packet
+loss, tracking each block's motion with a Kalman filter gains 0.8--1.4\,dB
+over simply copying the previous frame. Parity at 24\% overhead recovers
+2.4--3.6\,dB when losses are independent, but helps little against bursts.

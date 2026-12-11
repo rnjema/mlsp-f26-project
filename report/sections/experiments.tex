@@ -1,0 +1,37 @@
+\textit{Data.} The data are CIF sequences from the Xiph collection. The
+training split (akiyo, news, mother\_daughter) is the only data used to fit
+codebooks and Huffman tables. The validation split (hall\_monitor) was used to
+select $K$. The test split is foreman (300 frames) and football
+(260 frames of fast motion). We ran it once, after all models were fixed.
+
+\textit{Rate.} Bits per pixel are
+$8(B_\text{stream}+B_\text{model})/(N\cdot352\cdot288)$, where the stream
+includes every packet header and covers Y, Cb and Cr, and the model is counted
+once per sequence. The kbit/s values are for the stream only, at 30\,fps.
+
+\textit{Quality.} PSNR-Y, the peak signal-to-noise ratio of the brightness
+(luma) channel in dB, is computed from the pooled MSE, and
+PSNR-YUV $=(6\,\text{Y}+\text{U}+\text{V})/8$. SSIM-Y is the mean per-frame
+SSIM~\cite{wang2004}. RD curves are compared with the Bj{\o}ntegaard
+metrics~\cite{bjontegaard2001}. BD-rate is the average difference in bitrate
+between two curves at equal quality (negative means fewer bits), and BD-PSNR
+is the average difference in quality at equal bitrate.
+
+\textit{Compared coders.} We compare against three coders:
+\begin{itemize}
+  \item the single-stage VQ baseline from the mid-term, which is intra and
+        luma only, so its rate omits chroma and the comparison favours it;
+  \item our codec restricted to intra coding;
+  \item Motion-JPEG: libjpeg through Pillow, YCbCr 4:2:0, optimized Huffman
+        tables, quality 5--85.
+\end{itemize}
+
+\textit{Loss.} The loss experiments use $\lambda=100$ and loss rates of
+0.5--5\%, with 8 channel realisations per setting.
+
+\textit{Hardware and reproducibility.} All experiments ran on one laptop with
+an Intel Core i9-14900HX CPU (24 cores, 32 threads, up to 5.8\,GHz) and
+32\,GB of RAM, under Linux with Python~3.14 and NumPy~2.5. No GPU was used.
+Every random choice (training, channel drops) is seeded. The code, frozen
+models, and the scripts that regenerate every table and figure are at
+\url{https://github.com/rnjema/mlsp-f26-project}.
