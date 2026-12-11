@@ -1,7 +1,7 @@
-\textit{What worked.} The per-block RD choice of the number of RVQ stages is
-what makes RVQ practical for video. Static and well-predicted blocks cost a
+\textit{What worked.} The most useful idea was letting each block choose how
+many RVQ stages it uses. Static and well-predicted blocks cost a
 fraction of a bit, and detailed blocks get up to 8 stages. Without this choice
-the same codebooks need 2--3$\times$ the rate. Together with closed-loop
+the same codebooks need 2.3--3.2$\times$ the rate. Together with closed-loop
 motion compensation, it turns an intra codec that loses to MJPEG into one
 that saves 43\% on foreman. The embedded structure also simplifies
 transmission: layers map directly to packets, and a lost refinement packet
@@ -9,23 +9,24 @@ degrades only one group.
 
 \textit{What did not.} First, quality saturates: even with 8 stages of
 $K=64$, intra blocks stop near $30\dB$ and P-frames near $33$--$35\dB$.
-Greedy stage-wise RVQ shrinks the residual more slowly with each stage, and
-quantizing in the pixel domain cannot discard invisible high-frequency detail
-the way JPEG's DCT quantization does. This is why MJPEG overtakes us at high
+Each extra stage removes less of the remaining error than the one before. And
+because we quantize raw pixels, we cannot throw away fine detail that the eye
+will not notice, which is exactly what JPEG's DCT does. This is why MJPEG overtakes us at high
 rates on football, where 22\% of P-frame blocks still fall back to intra.
 Second, spatial motion-vector recovery was weaker than expected because our
-loss unit, a group of up to 12 rows, is large. Third, XOR parity does not
-survive bursts.
+loss unit, a group of up to 12 rows, is large. Third, XOR parity does little
+against bursts, since a burst usually takes out two packets from the same
+parity group.
 
-\textit{Limitations.} The training set has only three low-motion sequences.
-The motion search is integer-pel. The parity code is the single-loss XOR code
-rather than the Reed--Solomon $8{:}4{:}2{:}1$ plan of the midpoint
-specification, so bursts that erase two packets of one group are not
-recoverable. Network
-headers (IP/UDP/RTP, 40 bytes per packet) are not counted. We could not
-compare with H.264 because no encoder was available in our environment.
+\textit{Limitations.} Our training set has only three low-motion sequences,
+and the motion search uses whole-pixel shifts only. We used simple XOR parity
+instead of the Reed--Solomon $8{:}4{:}2{:}1$ scheme in the midpoint plan, so a
+burst that erases two packets of one group cannot be recovered. We did not
+count network headers (IP/UDP/RTP, 40 bytes per packet), and we could not
+compare against H.264 because no encoder was available in our environment.
 
-\textit{Future work.} Directions for future work:
+\textit{Future work.} Several changes could close the gap with transform
+codecs:
 \begin{itemize}
   \item a DCT or KLT transform before RVQ, with perceptual weighting;
   \item jointly optimised RVQ codebooks, instead of greedy stage-wise

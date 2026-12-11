@@ -1,9 +1,9 @@
 \subsection{Rate--Distortion}
 \label{sec:rd}
 Fig.~\ref{fig:rd} and Table~\ref{tab:bd} summarise the test results.
-Table~\ref{tab:ops} lists selected operating points. Inter prediction is what
-makes the codec competitive: on foreman, 74\% of P-frame blocks are skipped at
-$\lambda=100$. The codec reaches $30.3\dB$ at $549\kbps$, while MJPEG needs
+Table~\ref{tab:ops} lists selected operating points. Most of the gain comes
+from inter prediction. On foreman at $\lambda=100$, 74\% of P-frame blocks are
+simply skipped, meaning they are copied from the previous frame. The codec reaches $30.3\dB$ at $549\kbps$, while MJPEG needs
 about $1.4$\,Mbit/s for $31\dB$. Against MJPEG the BD-rate is $-43\%$
 ($+2.6\dB$). On football the codec beats MJPEG below about $0.5\bpp$ and falls
 behind above it, so over the shared range the two break even ($+0.1\%$). The
@@ -70,23 +70,20 @@ hall\_mon. (val)          & 100  & 346  & 0.137 & 31.64 & 0.874 & 91\% & 0.48 \\
 \subsection{Frame-level quality within a GOP}
 \label{sec:gopdrift}
 Fig.~\ref{fig:gopdrift} plots PSNR-Y frame by frame over one 8-frame GOP of
-the frozen codec (no loss), at $\lambda=12$ and $\lambda=100$, answering the
-temporal-prediction question (RQ2) at frame level. Two effects stand out.
-First, the I-frame is the worst frame of the GOP: prediction residuals are
-far cheaper to code than intra blocks at the same $\lambda$, so the RD
-decision assigns P-frames many more stages and PSNR jumps from I to P1 by
-$1.1$--$2.6\dB$ on foreman and by $2.2$--$3.1\dB$ on football. Second,
-quantization noise does not accumulate from P1 to P7. Closed-loop prediction
-re-quantizes each residual against the \emph{reconstructed} reference every
-frame instead of compounding error, so after the initial jump the curve
-never drifts downward from accumulated error: it is nearly flat on foreman
-at $\lambda=100$ ($\pm0.2\dB$) and still rising at $\lambda=12$, while on
-football it decays only slowly ($-0.8\dB$ from P4 to P7 at $\lambda=12$),
-where motion outruns the
-integer-pel predictor. Distortion within a GOP is set by the I-frame and by
-how predictable the sequence is, which is exactly why shorter GOPs buy
-robustness under loss (Section~\ref{sec:loss}) but little loss-free RD
-(Table~\ref{tab:abl}).
+the frozen codec (no loss), at $\lambda=12$ and $\lambda=100$. This answers the
+second half of RQ2 directly. The I-frame is the worst frame of the GOP. Prediction
+residuals are far cheaper to code than intra blocks at the same $\lambda$, so
+the RD decision gives P-frames many more stages. PSNR jumps from I to P1 by
+$1.1$--$2.6\dB$ on foreman and by $2.2$--$3.1\dB$ on football. After that
+jump, quantization noise does not build up from P1 to P7. Because the encoder
+predicts from the \emph{decoded} frame rather than the original, each new
+residual corrects the error left in the reference instead of adding to it. After the jump the curve is nearly flat on
+foreman at $\lambda=100$ ($\pm0.2\dB$) and still rising at $\lambda=12$. On
+football it decays slowly ($-0.8\dB$ from P4 to P7 at $\lambda=12$), because
+the motion outruns the integer-pel predictor. Distortion within a GOP is set
+by the I-frame and by how predictable the sequence is. This is why shorter
+GOPs help a lot when packets are lost (Section~\ref{sec:loss}) but barely
+change quality when none are (Table~\ref{tab:abl}).
 
 \begin{figure*}[t]
   \centering
@@ -109,11 +106,12 @@ against the proposed codec; positive means more bits).
         quality early, at $27$, $29$ and $31\dB$ on foreman. All 8 stages
         are useful at high rates.
   \item \emph{RD depth decision.} Forcing every block to use all stages costs
-        $+224\%$ and $+127\%$, so the per-block depth decision is the most
-        important design choice after inter prediction.
+        $+224\%$ and $+127\%$, which makes the depth decision the most important
+        part of the codec after inter prediction.
   \item \emph{Codebook size.} $K=16$ is better at low rates and $K=256$ at
-        high rates. $K=256$ pays for a 320\,KB model and $4\times$ the search
-        cost, so overall it is $+19$--$30\%$. $K=16$ and $K=64$ are about
+        high rates. Once its 320\,KB model is counted in the rate, $K=256$
+        costs $19$--$30\%$ more bits overall, and its search is also
+        $4\times$ slower. $K=16$ and $K=64$ are about
         equal in BD-rate, but $K=64$ reaches $1$--$2.5\dB$ higher quality.
   \item \emph{Block size.} For intra luma RVQ with $K=64$, $4\times4$ blocks
         cost $+42\%$ (foreman) and $+21\%$ (football) against $8\times8$ over
@@ -175,7 +173,7 @@ history is the better predictor, which is why hybrid falls between spatial
 and Kalman.
 
 \textit{Parity.} With independent losses, a 24\% parity overhead keeps PSNR
-within about $0.1\dB$ of loss-free at 1\% loss and recovers $2.4$--$3.6\dB$ at
+within about $0.1$--$0.3\dB$ of loss-free at 1\% loss and recovers $2.4$--$3.6\dB$ at
 5\%. The overhead is higher than the nominal $1/6$ because each parity packet
 is padded to the longest member. Unequal protection (layer 0, $G=3$) is about
 as good as equal protection at low loss and slightly better at 5\%
@@ -188,7 +186,8 @@ the same parity block.
 loss, GOP 10 gives $+1.3\dB$ on both sequences, for $+15\%$ (foreman) and
 $+3\%$ (football) rate. Intra-only coding is the most robust, losing only
 $1.4$--$2.3\dB$ at 5\%, but it needs $2.9\times$ (foreman) and $1.6\times$
-(football) the rate. Spending the extra rate on parity is far more efficient.
+(football) the rate. Parity is a much cheaper way to buy robustness: at 24\% overhead it
+recovers more quality than intra-only coding does at 60--190\% more rate.
 
 \begin{table}[t]
 \centering
@@ -242,10 +241,10 @@ Hybrid + UEP        & GE & 29.13 & 26.81 & 29.21 & 25.41 \\
 \end{figure}
 
 \subsection{Complexity}
-Single-threaded, the encoder runs at 15--22 frames/s, excluding the motion
+On the CPU above, single-threaded, the encoder runs at 14--23 frames/s, excluding the motion
 search, which takes about $590$\,ms per frame for the $\pm15$ full search.
 The decoder, including packet parsing, runs at 7--13 frames/s. Both are
 written in Python/NumPy. The decoder is slower than the encoder because
 Huffman parsing of the modes is a sequential Python loop. MJPEG (libjpeg in C)
-runs at 280--550 frames/s. RVQ decoding itself is cheap: at most
+runs at 270--710 frames/s. RVQ decoding itself is cheap: at most
 $8\cdot64+4\cdot32$ additions per block.

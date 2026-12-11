@@ -1,14 +1,14 @@
 We study non-neural video compression with vector quantization (VQ) and
-multistage residual vector quantization (RVQ), transmitted over a simulated
-lossy packet network. The midpoint report climbed the first four rungs of the
-project's experimental ladder --- identity round trip, single-stage VQ, intra
-RVQ and a measured byte stream --- and froze $K{=}64$, which matches VQ
-$K{=}1024$ within $0.03$\,dB at $7.9\times$ fewer encoder operations. This
-final report climbs the remaining rungs: chroma, closed-loop inter prediction,
-per-block rate--distortion choice of the number of stages, Huffman-coded modes,
-motion vectors and indices in MTU-sized layered packets, XOR parity, and four
-concealment methods. On the held-out test sequences the codec needs 29--54\%
-fewer bits than single-stage VQ (BD-rate, models counted) and saves 43\%
-against Motion-JPEG on foreman, breaking even on football. At 5\% packet loss,
-Kalman motion-vector tracking gains 0.8--1.4\,dB over copy concealment, and
-parity at 24\% overhead recovers 2.4--3.6\,dB under independent losses.
+multistage residual vector quantization (RVQ), sent over a simulated lossy
+packet network. Building on the intra-only RVQ coder of our midpoint report,
+this report completes the system. We add colour, motion-compensated
+prediction between frames, and a per-block choice of how many RVQ stages to
+spend. The coded data is Huffman-compressed into layered packets small enough
+for a network, protected with simple XOR parity, and decoded with four ways
+of hiding lost packets. On the held-out test sequences the codec needs
+29--54\% fewer bits than single-stage VQ at equal quality (measured as
+BD-rate, with the codebook size included in the bit count). It saves 43\%
+against Motion-JPEG on foreman and breaks even on football. At 5\% packet
+loss, tracking each block's motion with a Kalman filter gains 0.8--1.4\,dB
+over simply copying the previous frame. Parity at 24\% overhead recovers
+2.4--3.6\,dB when losses are independent, but helps little against bursts.

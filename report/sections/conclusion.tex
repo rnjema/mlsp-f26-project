@@ -1,11 +1,10 @@
-We built and evaluated a complete RVQ video codec with inter prediction,
-RD-optimized stage depth, layered packets, parity and concealment. It
-outperforms the single-stage VQ baseline by 29--54\% and Motion-JPEG by 43\%
-on foreman, and it degrades gracefully under 0--5\% packet loss. Kalman
-motion tracking and parity on the base layer gave the best robustness for
-their cost. Read against the research questions, RQ1 is answered by the
-29--54\% BD-rate gain over single-stage VQ with an 80\,KB model; RQ2 by the
-inter-prediction gains and by Fig.~\ref{fig:gopdrift}, which shows
-quantization noise does not accumulate within a GOP; and RQ3 by the
-concealment and parity results, where protecting the base layer, equally or
-unequally, recovers most of the loss at 5\%.
+We built a complete RVQ video codec with inter prediction, per-block stage
+depth, layered packets, parity and concealment, and tested it end to end over
+a simulated lossy network. For RQ1, multistage RVQ needs 29--54\% fewer bits
+than single-stage VQ at equal quality, with an 80\,KB model. For RQ2, inter
+prediction provides most of the gain, and Fig.~\ref{fig:gopdrift} shows that
+quantization noise does not build up across a GOP. The codec also saves 43\%
+against Motion-JPEG on foreman and breaks even on football. For RQ3, quality
+falls off smoothly as loss rises to 5\%. Kalman motion tracking is the
+cheapest concealment upgrade, and parity recovers most of the lost quality
+when losses are independent, though not when they come in bursts.

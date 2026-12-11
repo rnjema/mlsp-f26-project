@@ -17,19 +17,25 @@ use residuals from motion search on the original frames, keeping only blocks
 whose residual MSE exceeds 4 (117{,}644 vectors), because skipped blocks never
 use the codebook. Codebooks are stored as int8 with one scale per stage, and
 each stage is rounded before the next one is trained. The whole model is
-80\,KB, plus 7\,KB of Huffman tables.
+80\,KB, plus about 5.5\,KB of Huffman tables.
 
 \subsection{Motion Estimation and Prediction}
-Integer-pel full search over $\pm15$ pixels, the usual range for CIF, uses
-cost $\text{SAD}+\lambda_{mv}\min(\|\mathbf{v}\|_1,\|\mathbf{v}-\bar{\mathbf{v}}\|_1)$.
-Here $\bar{\mathbf{v}}$ is the frame's median vector and $\lambda_{mv}=4$.
+We find each block's motion vector by testing every whole-pixel shift within
+$\pm15$ pixels (the usual range for CIF) and keeping the one with the lowest
+cost
+\begin{equation*}
+  \text{SAD}+\lambda_{mv}\min\left(\|\mathbf{v}\|_1,\|\mathbf{v}-\bar{\mathbf{v}}\|_1\right).
+\end{equation*}
+Here SAD is the sum of absolute pixel differences, $\bar{\mathbf{v}}$ is the frame's median vector and $\lambda_{mv}=4$.
 The second term makes camera pans produce uniform vector fields, which are
 cheap to code. Chroma uses $\mathbf{v}/2$ with bilinear half-pel
 interpolation. Motion search runs on the original frames, so it can be cached.
-Prediction uses the reconstructed reference. Frames are I-frames every 30
-frames (GOP 30) and P-frames otherwise; the midpoint specification fixed GOP 8
-for the inter study, and Section~\ref{sec:gopdrift} evaluates that 8-frame
-window at frame level.
+Prediction uses the reconstructed reference. Every 30th frame is an I-frame, coded on
+its own; the frames in between are P-frames, predicted from the frame before.
+An I-frame and the P-frames that follow it form a \emph{group of pictures}
+(GOP), so this setting is GOP 30. The midpoint specification fixed GOP 8 for
+the inter study, and Section~\ref{sec:gopdrift} looks at quality frame by
+frame across such an 8-frame GOP.
 
 \subsection{Rate--Distortion Mode Decision}
 For each block the encoder runs all RVQ stages for both intra and inter. This
@@ -40,11 +46,16 @@ that minimise~\cite{sullivan1998}
 \begin{equation}
 J = D^{Y}_{t,d} + D^{C}_{t,c} + \lambda\bigl(R^{Y}_{t,d} + R^{C}_{t,c} + R^{\text{mode}}_{t,d,c} + R^{\text{mv}}_t\bigr).
 \end{equation}
-An inter block with $d=c=0$ and a predicted vector is a \emph{skip} block.
-Sweeping $\lambda\in\{6,12,\dots,1600\}$ traces the RD curve. Because the
-rates come from the trained code lengths and the code lengths depend on the
-decisions, the tables for each $\lambda$ are fitted by alternating decisions
-and Huffman fitting on 90-frame training clips (two passes).
+An inter block with $d=c=0$ and a predicted vector is a \emph{skip} block:
+the decoder just copies the motion-compensated prediction, and almost no bits
+are sent. The weight $\lambda$ sets the trade-off between quality and bits: a
+small $\lambda$ favours quality, a large one favours fewer bits. Sweeping
+$\lambda\in\{6,12,\dots,1600\}$ traces out the codec's RD curve. This
+creates a chicken-and-egg problem: the bit costs come from the Huffman
+tables, but the tables depend on which modes the encoder picks. For each
+$\lambda$ we therefore alternate twice on 90-frame training clips, making
+decisions with the current tables and then refitting the tables to those
+decisions.
 
 \subsection{Entropy Coding and Packets}
 A slice is one row of 44 blocks. Within a slice, the encoder codes:
@@ -52,9 +63,8 @@ A slice is one row of 44 blocks. Within a slice, the encoder codes:
   \item block modes as Huffman symbols, $(t, d, c)$ or a run of 1--44 skip
         blocks;
   \item motion vectors as differences from the left neighbour, coded as one
-        joint symbol --- the DPCM option of the raw-versus-DPCM specification
-        in the midpoint report, with its median-of-three predictor simplified
-        to the left neighbour;
+        joint symbol (the DPCM option of the midpoint specification, with the
+        median-of-three predictor simplified to the left neighbour);
   \item the indices of each stage with their own canonical Huffman table~\cite{huffman1952}, separate for luma
         and chroma and for intra and inter.
 \end{itemize}
@@ -74,7 +84,9 @@ was decoded from its packets and checked bit-exact against the encoder's
 reconstruction.
 
 \subsection{Channel, Parity and Concealment}
-Packets are dropped independently (Bernoulli) or by a Gilbert--Elliott chain~\cite{gilbert1960}.
+Packets are dropped either independently (Bernoulli loss) or in bursts, using
+a Gilbert--Elliott chain~\cite{gilbert1960} that switches between a good and
+a bad state.
 In the chain every packet sent in the bad state is lost, and the mean burst
 length is 4 packets. Parity packets carry the XOR of $G$ consecutive packets
 of one layer (length-prefixed and zero-padded), so any single loss in a block
@@ -84,15 +96,17 @@ of $G$ is recovered. We compare two schemes:
   \item \emph{unequal} protection (UEP): the same overhead spent on layer 0
         only, which gives $G=3$.
 \end{itemize}
-A lost group is concealed~\cite{wang1998}: it is predicted from the previous decoded frame with no residual,
-using one of four motion vectors:
+When a group is lost, the decoder hides the gap (\emph{error
+concealment}~\cite{wang1998}) by copying blocks from the previous decoded
+frame, shifted by a guessed motion vector. We try four ways of guessing that
+vector:
 \begin{enumerate}
   \item \emph{copy}: the zero vector;
   \item \emph{spatial}: the mean vector of the nearest received blocks above
         and below in the same column;
-  \item \emph{Kalman}: a per-block random-walk Kalman filter tracks each
-        block's decoded vector over time ($q=0.5$, $r=1$) and its prediction
-        is used;
+  \item \emph{Kalman}: a small Kalman filter follows each block's decoded
+        motion vector over time and predicts the next one (random-walk
+        model, $q=0.5$, $r=1$);
   \item \emph{hybrid}: spatial when a neighbour exists, otherwise Kalman.
 \end{enumerate}
 Concealed frames are used as references, so errors propagate until the next
